@@ -1,64 +1,115 @@
 # Protein Folding Skills
 
-[English](README.md)
+[![Agent Skills](https://img.shields.io/badge/Agent_Skills-3_modules-226852)](#三个模块)
+[![快速开始](https://img.shields.io/badge/快速开始-安装-655B99)](#快速开始)
+[![评测](https://img.shields.io/badge/CASP16-34_道配对题-22647B)](#评测结果)
+[![English](https://img.shields.io/badge/README-English-555555)](README.md)
 
-Protein Folding Skills 是一套面向蛋白质折叠闭卷评测的 [Agent Skills](https://agentskills.io/specification)。三个模块帮助同一个编程智能体在多次工具调用之间保存进度、比较候选结构，并在替换原有提交前检查新文件。
+**面向蛋白质折叠闭卷评测的三个编程智能体技能。**
 
-![工作流模块协调候选比较和提交检查。检查未通过时，智能体保留已有提交并记录原因。](assets/architecture.zh-CN.png)
+固定模型，只改变任务指令，结果会有什么不同？在 34 道可配对的开发题上，Qwen4-35B-A3B 的 **GDT_TS 均分从 7.219 提高到 10.806**，工具调用次数**减少了 65.6%**。另有 7 道题待核。
 
-## 模块
+[评测结果](#评测结果) · [工作流程](#工作流程) · [运行条件](#快速开始) · [English](README.md)
 
-| Skill | 职责 |
-| --- | --- |
-| [`modular-folding-workflow`](skills/modular-folding-workflow/SKILL.md) | 记录任务进度，在多次工具调用之间保留上一次通过检查的提交。 |
-| [`torsion-domain-folding`](skills/torsion-domain-folding/SKILL.md) | 指导智能体比较不同的候选结构。 |
-| [`openmm-allatom-contract`](skills/openmm-allatom-contract/SKILL.md) | 说明提交文件需要通过哪些本地检查，以及如何反馈失败原因。 |
+## 工作流程
 
-每个模块都有独立的 `SKILL.md`，包含 `name` 和 `description`。评测时，系统将三份指令合并交给同一个智能体。两组都由 Codex CLI 管理工具调用，只有独立评分器在提交后读取参考结构。
+同一个智能体需要跨多次工具调用完成一道题。工作流模块记录进度，另外两个模块分别帮助它比较候选结构、检查提交文件。即使新候选未通过检查，智能体也能保留上一份有效提交。
 
-## 安装
+[![三个模块共享工作目录。检查失败时，智能体保留原有提交并记录失败原因。](assets/architecture.zh-CN.png)](assets/architecture.zh-CN.png)
 
-使用有访问权限的账号克隆仓库：
+## 快速开始
+
+本仓库提供 **Harness 的指令层**。浏览和安装 Skill 不需要 GPU。运行评测任务则需要独立的执行环境，提供 `mcp__bench` Python 工具和可跨调用保留文件的 `/work` 目录。
+
+**1. 查看模块。** 准备 Git 和 Node.js，通过 [Skills CLI](https://github.com/vercel-labs/skills) 列出三个 Skill：
 
 ```sh
 git clone https://github.com/purpyviolet/Protein-Folding-Skills.git
 cd Protein-Folding-Skills
+npx skills add . --list
 ```
 
-通过 [Skills CLI](https://github.com/vercel-labs/skills) 查看模块列表，再选择要安装的模块：
+这一步只检查模块能否被发现，不调用模型，也不启动评测。
+
+**2. 安装。** 选择要安装的模块和客户端：
 
 ```sh
-npx skills add . --list
 npx skills add .
 ```
 
-也可以将 `skills/` 下的三个子目录复制到客户端的技能目录。每份 `SKILL.md` 都应保留在各自的子目录中。
+**3. 检查运行条件。** 在开始经过审查的无害评测任务之前，可以先向智能体提问：
 
-## 运行环境
+```text
+请列出当前会话可用的 Protein Folding Skills，检查评测环境是否提供
+Python 工具以及能在多次调用间保留文件的 /work 目录。
+只报告检查结果和缺少的条件，不启动任务。
+```
 
-这套指令用于经过审查的无害评测任务。工作流依赖评测环境提供的 `mcp__bench` Python 工具和持久化的 `/work` 目录。仓库不包含执行环境、模型权重、题目、参考数据或评分器。安装后客户端可以发现这些模块，但不一定会像评测时那样同时加载三份指令。
+<details>
+<summary><strong>手动安装与评测配置</strong></summary>
 
-## 示例
+将 `skills/` 下的三个子目录复制到客户端的技能目录，每份 `SKILL.md` 保留在自己的文件夹里。
 
-假设智能体已经保存了一份有效提交，新候选未通过本地检查。此时，智能体保留原来的 `model.pdb`，记录失败原因。后续候选通过检查后，才可替换已有文件。整个过程中，智能体看不到参考分。
+安装后，客户端可以发现这三个模块。实际评测时，两组都关闭自动发现，实验组按下表顺序将三份文件合并为一份开发者指令。如果客户端只加载其中一个模块，配置就与本次评测不同。
 
-## 评测
+本仓库不包含执行环境、模型权重、题目、参考数据或独立评分器。
 
-两组均使用 Qwen4-35B-A3B、Codex CLI 0.177.4 和 `high` 推理强度，比较启用与禁用整套指令时的首次尝试。开发集包含 [Dream-Folding-Bench](https://github.com/google-research/dream-folding-bench) 的 41 道 CASP16 题，独立评分采用 [ElofssonLab 的 CASP16 参考数据](https://github.com/ElofssonLab/CASP16)。
+</details>
 
-| 34 道配对题的指标 | 无 Skill | 有 Skill |
+## 三个模块
+
+| Skill | 帮助智能体做什么判断 | 运行时文件 |
+| --- | --- | --- |
+| [工作流与进度管理](skills/modular-folding-workflow/SKILL.md) | 哪些工作已经完成？什么时候可以替换已有提交？ | `state.json`、`model.pdb` |
+| [候选结构比较](skills/torsion-domain-folding/SKILL.md) | 选定候选之前，应该比较哪些备选方案？ | `core.py`、`fold.py` |
+| [全原子检查](skills/openmm-allatom-contract/SKILL.md) | 哪些本地检查没有通过？哪里需要重新处理？ | `side.py`、`refine.py`、`validate.py` |
+
+表中的运行时文件由智能体在做题时创建。仓库里的三份 `SKILL.md` 提供指令和代码示例。
+
+<details>
+<summary><strong>示例：新候选未通过检查，原有提交怎么办？</strong></summary>
+
+假设智能体已经保存了一份有效的 `model.pdb`。它把新候选另存为独立文件。若本地检查失败，原有提交保持不变，智能体可以依据失败报告修改新候选。只有独立评分器能读取参考结构并计算最终分数。
+
+这个例子说明了提交更新规则。通过本地检查并不保证 GDT_TS 更高。
+
+</details>
+
+## 评测结果
+
+我们在 [Dream-Folding-Bench](https://github.com/google-research/dream-folding-bench) 的 CASP16 题集中选取 **41 道开发题**，比较两组首次尝试。两组均使用 **Qwen4-35B-A3B**、**Codex CLI 0.177.4** 和 `high` 推理强度。独立评分使用 [ElofssonLab 的 CASP16 参考数据](https://github.com/ElofssonLab/CASP16)。
+
+[![每根柱子代表一道题启用 Skill 前后的 GDT_TS 分差。24 题提高，9 题下降，1 题持平。](assets/paired-results.svg)](assets/paired-results.svg)
+
+| 同一批 34 道题 | 无 Skill | 启用全部三个 Skill | 变化 |
+| --- | ---: | ---: | ---: |
+| GDT_TS 均分 | 7.219 | **10.806** | +3.587 |
+| TM-score 均分 | 0.1242 | **0.1484** | +0.0242 |
+| 有效提交 | 23/34（67.6%） | **25/34（73.5%）** | +2 份 |
+| 工具调用总次数 | 5,041 | **1,736** | −65.6% |
+| 输出 token 总数 | 15,988,941 | **5,657,426** | −64.6% |
+
+**两组都成功提交时，得分还有提高吗？** 在双方提交均有效的 18 道题中，启用 Skill 后有 16 题得分提高、2 题下降，GDT_TS 均分提高 2.682 分。这个子集排除了失败任务，所以主结果仍按全部 34 对计算。
+
+<details>
+<summary><strong>评分方法、缺交和工具回执</strong></summary>
+
+| 首次尝试的结果 | 无 Skill | 有 Skill |
 | --- | ---: | ---: |
-| GDT_TS 均分 | 7.219 | 10.806 |
-| TM-score 均分 | 0.1242 | 0.1484 |
-| 有效提交 | 23/34（67.6%） | 25/34（73.5%） |
-| 工具调用总次数 | 5,041 | 1,736 |
-| 输出 token 总数 | 15,988,941 | 5,657,426 |
+| 有效提交 | 23 | 32 |
+| 已交文件但未通过有效性检查 | 3 | 2 |
+| 确认缺交 | 8 | 7 |
+| 工具执行状态待核 | 7 | 0 |
+| 合计 | 41 | 41 |
 
-启用指令集后，24 题的 GDT_TS 提高，9 题下降，1 题持平。在两组均有效提交的 18 题中，有 Skill 组在 16 题上得分更高。
+无 Skill 组有 7 题无法确认工具是否执行完毕。这 7 题在有 Skill 组均有效提交，配对时两边同时暂不计入。确认缺交按零分计入。已提交但未通过有效性检查的文件保留独立评分器给出的实际分数。每道题先对评分单元取平均，再对题目等权平均。
 
-确认缺交的题目按零分计入。无 Skill 组另有 7 题的工具回执不完整，整对保留为待核状态。评分先在每道题内对评分单元取平均，再按题等权平均。结果只反映整套指令在开发子集上的表现，不能据此判断单个模块的贡献或官方全榜成绩。
+纳入评分的 34 对均自然结束，所有工具调用都有执行完成记录。不过，无 Skill 组有 147/5,041 次调用、有 Skill 组有 45/1,736 次调用，日志无法确认完整结果是否送达模型。这限制了我们对中间决策的解释，但不足以判定回执丢失。
 
-## 参考资料
+两组分批运行。结果反映整套指令在开发子集上的表现，不代表官方全榜成绩、独立留出集成绩或不同底座模型之间的差异。
 
-- [Agent Skills 格式规范](https://agentskills.io/specification)
-- [Building effective agents](https://www.anthropic.com/research/building-effective-agents)，工作流图的视觉参考
+</details>
+
+## 致谢
+
+项目采用 [Agent Skills 格式规范](https://agentskills.io/specification)。工作流图的视觉设计参考 Anthropic 的 [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents)，首页编排参考 [Editable Design](https://github.com/yejy53/Editable-Design)。

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="464" viewBox="0 0 1120 464" role="img" aria-labelledby="title desc">
+  <title id="title">Change in GDT_TS across 34 paired development tasks</title>
+  <desc id="desc">With all three skills, 24 scores rose, nine fell and one stayed the same. The mean difference was +3.587 points. Seven other tasks remain pending.</desc>
+  <rect width="1120" height="464" fill="#faf9f6"/>
+  <g font-family="Arial,Helvetica,sans-serif" fill="#202824">
+    <text x="40" y="46" font-size="28" font-weight="700">GDT_TS by task</text>
+    <text x="40" y="77" font-size="19" fill="#545952">With skills minus baseline, sorted by difference</text>
+    <text x="1070" y="46" text-anchor="end" font-size="28" font-weight="700" fill="#17664f">+3.587 points on average</text>
+    <text x="1070" y="77" text-anchor="end" font-size="19" fill="#545952">24 higher, 1 tied, 9 lower</text>
+    <g stroke="#d7dbd6" fill="none">
+      <path d="M73 122H1068M73 222H1068M73 422H1068"/>
+      <path d="M73 322H1068" stroke="#69756e" stroke-width="1.5"/>
+    </g>
+    <g text-anchor="end" font-size="18" fill="#545952">
+      <text x="60" y="128">+20</text>
+      <text x="60" y="228">+10</text>
+      <text x="60" y="328">0</text>
+      <text x="60" y="428">-10</text>
+    </g>
+    <g transform="translate(0 322)" stroke-width="21">
+      <path stroke="#c86441" d="M80 0v91.5 M109 0v83.7 M138 0v66.3 M167 0v64.5 M196 0v50.2 M225 0v47 M254 0v20.1 M283 0v5 M312 0v3.1"/>
+      <circle cx="341" cy="0" r="4" fill="#5b5a68"/>
+      <path stroke="#27816d" d="M370 0v-4.2 M399 0v-5.5 M428 0v-9.5 M457 0v-13.9 M486 0v-14 M515 0v-14.7 M544 0v-17.9 M573 0v-21.15 M602 0v-23.7 M631 0v-30.85 M660 0v-31.5 M689 0v-32.3 M718 0v-44.2 M747 0v-49.075 M776 0v-59.1 M805 0v-73.4 M834 0v-87.975 M863 0v-108.075 M892 0v-116.2 M921 0v-151.8 M950 0v-167.1 M979 0v-178.6 M1008 0v-180.85 M1037 0v-215.3"/>
+    </g>
+    <text x="1070" y="401" text-anchor="end" font-size="18" fill="#545952">CASP16 development subset: 34 paired first attempts, 7 pending</text>
+  </g>
+</svg>

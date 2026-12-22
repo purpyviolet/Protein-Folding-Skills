@@ -1,64 +1,115 @@
 # Protein Folding Skills
 
-[简体中文](README.zh-CN.md)
+[![Agent Skills](https://img.shields.io/badge/Agent_Skills-3_modules-226852)](#skills)
+[![Quick Start](https://img.shields.io/badge/Quick_Start-Installation-655B99)](#quick-start)
+[![Evaluation](https://img.shields.io/badge/CASP16-34_paired_tasks-22647B)](#evaluation)
+[![简体中文](https://img.shields.io/badge/README-简体中文-555555)](README.zh-CN.md)
 
-Protein Folding Skills is a collection of three [Agent Skills](https://agentskills.io/specification) for closed-book protein folding benchmarks. They help a coding agent track work across tool calls, compare candidate structures and check a submission before replacing the previous file.
+**Three skills for coding agents that tackle closed-book protein folding benchmarks.**
 
-![One agent uses the workflow skill to coordinate candidate comparison and validation. Failed checks return to the workflow.](assets/architecture.png)
+How much can task instructions change the performance of the same model? On 34 paired development tasks, Qwen4-35B-A3B averaged **10.806 GDT_TS with the skills, up from 7.219**. It made **65.6% fewer tool calls**. Seven additional pairs remain pending.
 
-## Skills
+[View the results](#evaluation) · [Explore the workflow](#overview) · [Check compatibility](#quick-start) · [中文说明](README.zh-CN.md)
 
-| Skill | Responsibility |
-| --- | --- |
-| [`modular-folding-workflow`](skills/modular-folding-workflow/SKILL.md) | Tracks progress and preserves the last accepted submission across tool calls. |
-| [`torsion-domain-folding`](skills/torsion-domain-folding/SKILL.md) | Guides the agent in comparing alternative candidate structures. |
-| [`openmm-allatom-contract`](skills/openmm-allatom-contract/SKILL.md) | Describes local checks on the final file and how to report failures. |
+## Overview
 
-Each skill has its own `SKILL.md` with a `name` and `description`. In the evaluation, one agent received all three files as a single instruction set. Codex CLI managed tool calls in both conditions. The independent evaluator had access to reference structures only after submission.
+One agent works across many tool calls. The workflow skill tracks what the agent has saved. The other two skills guide candidate comparison and local validation. The agent can revise a candidate without giving up its last valid submission.
 
-## Installation
+[![How the three skills share a workspace and preserve the previous submission when a check fails.](assets/architecture.png)](assets/architecture.png)
 
-Clone the repository with an account that has access:
+## Quick Start
+
+This repository contains the **instruction layer** of the harness. You can inspect or install the skills without a GPU. Running a benchmark task requires a separate host with the `mcp__bench` Python tool and a persistent `/work` directory.
+
+**1. Inspect the collection** with Git, Node.js and the [Skills CLI](https://github.com/vercel-labs/skills):
 
 ```sh
 git clone https://github.com/purpyviolet/Protein-Folding-Skills.git
 cd Protein-Folding-Skills
+npx skills add . --list
 ```
 
-To inspect the collection with the [Skills CLI](https://github.com/vercel-labs/skills) and choose which skills to install:
+The command should list the three skills below. It does not run a model or start an evaluation.
+
+**2. Install the skills** in your preferred client:
 
 ```sh
-npx skills add . --list
 npx skills add .
 ```
 
-Alternatively, copy the three directories under `skills/` into your client's skill directory, keeping each `SKILL.md` inside its own folder.
+**3. Check the host** before starting a reviewed, benign benchmark task. Example prompt:
 
-## Compatibility
+```text
+List the Protein Folding Skills available in this session.
+Check whether the benchmark Python tool and a persistent /work directory
+are available. Report any missing prerequisites without starting a task.
+```
 
-The collection is intended for reviewed, benign benchmark tasks. The workflow assumes a benchmark host with the `mcp__bench` Python tool and a persistent `/work` directory. This repository does not include the host, model weights, tasks, reference data or scorer. Installing the skills enables discovery. It does not automatically load all three together as in the evaluation.
+<details>
+<summary><strong>Manual installation and evaluation setup</strong></summary>
 
-## Example
+Copy the three directories under `skills/` into the client's skill directory. Keep each `SKILL.md` in its own folder.
 
-Suppose the agent has already saved a valid submission. A new candidate fails a local check. The agent keeps the original `model.pdb` and records the failed check. A later candidate can replace the original only after passing validation. The agent never sees the reference score.
+Installation makes the modules discoverable. In our evaluation, we disabled automatic discovery for both groups and supplied all three files together, in the order below, as developer instructions for the skills group. A client that loads only one module is running a different configuration.
+
+The benchmark host, model weights, tasks, references and independent scorer are separate from this repository.
+
+</details>
+
+## Skills
+
+| Skill | What it helps the agent decide | Working files |
+| --- | --- | --- |
+| [Workflow and checkpoints](skills/modular-folding-workflow/SKILL.md) | Which work is complete, and when can a new file replace the current submission? | `state.json`, `model.pdb` |
+| [Candidate comparison](skills/torsion-domain-folding/SKILL.md) | Which alternatives should the agent compare before selecting a candidate? | `core.py`, `fold.py` |
+| [All-atom validation](skills/openmm-allatom-contract/SKILL.md) | Which local checks failed, and what needs another pass? | `side.py`, `refine.py`, `validate.py` |
+
+The agent creates these working files during a task. The repository ships the instructions and code examples in each `SKILL.md`.
+
+<details>
+<summary><strong>Example: a new candidate fails validation</strong></summary>
+
+The agent has already saved a valid `model.pdb`. It writes the next candidate to a separate file. A local check fails, so the existing submission stays in place. The agent can use the failure report to revise the candidate. Only the independent evaluator sees the reference structure and computes the final score.
+
+This example illustrates the intended decision rule. Passing a local check does not guarantee a higher GDT_TS.
+
+</details>
 
 ## Evaluation
 
-We compared first attempts by Qwen4-35B-A3B with and without the collection, using Codex CLI 0.177.4 and the same reasoning effort (`high`). The development subset comprised 41 [Dream-Folding-Bench](https://github.com/google-research/dream-folding-bench) CASP16 tasks. We used [ElofssonLab's CASP16](https://github.com/ElofssonLab/CASP16) references for independent scoring.
+We compared first attempts on **41 development tasks** from the [Dream-Folding-Bench](https://github.com/google-research/dream-folding-bench) CASP16 set. Both groups used **Qwen4-35B-A3B**, **Codex CLI 0.177.4** and `high` reasoning effort. We scored submissions separately using [ElofssonLab's CASP16 references](https://github.com/ElofssonLab/CASP16).
 
-| Metric on 34 paired tasks | Without skills | With skills |
+[![GDT_TS increased on 24 tasks, decreased on 9 and stayed the same on 1. Each bar represents one paired task.](assets/paired-results.svg)](assets/paired-results.svg)
+
+| Metric on the same 34 tasks | Without skills | With all three skills | Change |
+| --- | ---: | ---: | ---: |
+| Mean GDT_TS | 7.219 | **10.806** | +3.587 |
+| Mean TM-score | 0.1242 | **0.1484** | +0.0242 |
+| Valid submissions | 23/34 (67.6%) | **25/34 (73.5%)** | +2 |
+| Tool calls | 5,041 | **1,736** | −65.6% |
+| Output tokens | 15,988,941 | **5,657,426** | −64.6% |
+
+**Did scores improve when both submissions were valid?** On those 18 tasks, the agent scored higher with skills on 16 and lower on 2. Mean GDT_TS rose by 2.682 points. This diagnostic subset excludes failures, so the main comparison retains all 34 scored pairs.
+
+<details>
+<summary><strong>Scoring, missing submissions and tool receipts</strong></summary>
+
+| First-attempt outcome | Without skills | With skills |
 | --- | ---: | ---: |
-| Mean GDT_TS | 7.219 | 10.806 |
-| Mean TM-score | 0.1242 | 0.1484 |
-| Valid submissions | 23/34 (67.6%) | 25/34 (73.5%) |
-| Tool calls | 5,041 | 1,736 |
-| Output tokens | 15,988,941 | 5,657,426 |
+| Valid submission | 23 | 32 |
+| Submitted but failed validation | 3 | 2 |
+| Confirmed missing | 8 | 7 |
+| Tool execution unresolved | 7 | 0 |
+| Total | 41 | 41 |
 
-GDT_TS increased on 24 tasks, decreased on 9 and stayed the same on 1. Both conditions produced valid submissions on 18 tasks. Within that subset, the agent scored higher with the collection on 16 tasks.
+Seven baseline attempts had unresolved tool execution. We set aside both sides of those pairs, including seven valid submissions with skills. Confirmed missing submissions score zero. For submitted files that failed validation, we retain the independent scorer's result. We average scoring units within each task and weight tasks equally.
 
-Confirmed missing submissions count as zero. Seven baseline attempts lacked conclusive tool receipts, so those pairs remain pending. Scores average the evaluation units within each task, then weight tasks equally. These development results measure the collection as a whole, not individual skills or performance on the full leaderboard.
+All 34 scored pairs ended naturally. The broker recorded completed execution for every tool call in those pairs. It could not verify delivery of the full result to the model for 147 of 5,041 baseline calls and 45 of 1,736 calls with skills. These gaps limit conclusions about the agent's intermediate decisions. They do not establish that the results were lost.
 
-## References
+The two groups ran in separate batches. These figures describe the full skill collection on a development subset, not an official leaderboard score, an unseen test set or a comparison of different base models.
 
-- [Agent Skills specification](https://agentskills.io/specification)
-- [Building effective agents](https://www.anthropic.com/research/building-effective-agents), the visual reference for the workflow diagram
+</details>
+
+## Acknowledgements
+
+The collection follows the [Agent Skills specification](https://agentskills.io/specification). The workflow diagram takes visual inspiration from Anthropic's [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents). The documentation layout draws on [Editable Design](https://github.com/yejy53/Editable-Design).
