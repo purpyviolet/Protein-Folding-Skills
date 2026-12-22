@@ -79,12 +79,12 @@ This example illustrates the intended decision rule. Passing a local check does 
 
 ```sh
 python evaluation/verify.py
-python evaluation/report.py
+python evaluation/report.py --official
 ```
 
 Python 3.11+ only. [41 tasks](evaluation/tasks.json) · [82 first attempts](evaluation/results.csv) · [Protocol](evaluation/protocol.json) · [Data, Docker and other models](evaluation/README.md)
 
-We compared first attempts on **41 development tasks** from the [Dream-Folding-Bench](https://github.com/google-research/dream-folding-bench) CASP16 set. Both groups used **Qwen4-35B-A3B**, **Codex CLI 0.177.4** and `high` reasoning effort. We scored submissions separately using [ElofssonLab's CASP16 references](https://github.com/ElofssonLab/CASP16).
+We compared first attempts on **41 development tasks** from the [Dream-Folding-Bench](https://github.com/google-research/dream-folding-bench) CASP16 set. Both groups used **Qwen4-35B-A3B**, **Codex CLI 0.177.4** and `high` reasoning effort. We regraded the same submissions against the official CASP16 domain references. The [unit scores](evaluation/official.json) reproduce the original ElofssonLab-based task means.
 
 [![GDT_TS increased on 24 tasks, decreased on 9 and stayed the same on 1. Each bar represents one paired task.](assets/paired-results.svg)](assets/paired-results.svg)
 
@@ -95,6 +95,8 @@ We compared first attempts on **41 development tasks** from the [Dream-Folding-B
 | Valid submissions | 23/34 (67.6%) | **25/34 (73.5%)** | +2 |
 | Tool calls | 5,041 | **1,736** | −65.6% |
 | Output tokens | 15,988,941 | **5,657,426** | −64.6% |
+
+**Weighting matters.** The table gives each task one vote. Giving each of the 50 paired evaluation units one vote instead yields GDT_TS **7.6116 → 12.7104 (+5.0988)**. This is the same development subset, not the paper's 53-task leaderboard. [Protocol differences and replay instructions](evaluation/README.md#paper-protocol).
 
 **Did scores improve when both submissions were valid?** On those 18 tasks, the agent scored higher with skills on 16 and lower on 2. Mean GDT_TS rose by 2.682 points. This diagnostic subset excludes failures, so the main comparison retains all 34 scored pairs.
 

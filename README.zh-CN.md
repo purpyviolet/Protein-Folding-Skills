@@ -79,12 +79,12 @@ Python 工具以及能在多次调用间保留文件的 /work 目录。
 
 ```sh
 python evaluation/verify.py
-python evaluation/report.py
+python evaluation/report.py --official
 ```
 
 只需 Python 3.11+。[41 道题单](evaluation/tasks.json) · [82 条首试记录](evaluation/results.csv) · [评测配置](evaluation/protocol.json) · [题目恢复、Docker 和其他底座](evaluation/README.zh-CN.md)
 
-我们在 [Dream-Folding-Bench](https://github.com/google-research/dream-folding-bench) 的 CASP16 题集中选取 **41 道开发题**，比较两组首次尝试。两组均使用 **Qwen4-35B-A3B**、**Codex CLI 0.177.4** 和 `high` 推理强度。独立评分使用 [ElofssonLab 的 CASP16 参考数据](https://github.com/ElofssonLab/CASP16)。
+我们在 [Dream-Folding-Bench](https://github.com/google-research/dream-folding-bench) 的 CASP16 题集中选取 **41 道开发题**，比较两组首次尝试。两组均使用 **Qwen4-35B-A3B**、**Codex CLI 0.177.4** 和 `high` 推理强度。我们已用 CASP16 官方参考重评同一批提交，从[逐单元结果](evaluation/official.json)复算出的逐题均分与原先用 ElofssonLab 参考得到的结果一致。
 
 [![每根柱子代表一道题启用 Skill 前后的 GDT_TS 分差。24 题提高，9 题下降，1 题持平。](assets/paired-results.svg)](assets/paired-results.svg)
 
@@ -95,6 +95,8 @@ python evaluation/report.py
 | 有效提交 | 23/34（67.6%） | **25/34（73.5%）** | +2 份 |
 | 工具调用总次数 | 5,041 | **1,736** | −65.6% |
 | 输出 token 总数 | 15,988,941 | **5,657,426** | −64.6% |
+
+**为什么还有另一组均分？** 上表每题权重相同。若按论文的统计方式，让 50 个配对评分单元各占一份，多单元题的权重就会变大，GDT_TS 为 **7.6116 → 12.7104（+5.0988）**。这仍是同一开发子集，不是论文的 53 题全榜。[查看协议差异和复现步骤](evaluation/README.zh-CN.md#论文协议)。
 
 **两组都成功提交时，得分还有提高吗？** 在双方提交均有效的 18 道题中，启用 Skill 后有 16 题得分提高、2 题下降，GDT_TS 均分提高 2.682 分。这个子集排除了失败任务，所以主结果仍按全部 34 对计算。
 

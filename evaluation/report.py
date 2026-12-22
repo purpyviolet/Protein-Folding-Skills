@@ -7,7 +7,8 @@ import json
 from pathlib import Path
 from statistics import mean
 
-from verify import ROOT, check, snapshot
+from units import METRICS, historical, reconcile, task_mean, weighted
+from verify import ROOT, check, official_snapshot, snapshot
 
 ARMS = ("baseline", "skills")
 COUNTS = ("calls", "unknown", "unacknowledged", "output_tokens")
@@ -15,22 +16,27 @@ FIELDS = ["model", "revision", "scoring", "task", "arm", "attempt", "outcome",
           "gdt_ts", "tm_score", *COUNTS]
 
 
-def template(path, model, revision, scoring, tasks):
+def template(path, model, revision, scoring, tasks, by_unit=False):
     if not all(s.strip() and not s.lstrip().startswith(("=", "+", "-", "@"))
                for s in (model, revision, scoring)):
         raise ValueError("Specify plain model, revision and scoring labels")
     with path.open("x", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=FIELDS, lineterminator="\n")
+        writer = csv.DictWriter(stream, fieldnames=FIELDS + (["unit"] if by_unit else []), lineterminator="\n")
         writer.writeheader()
         for task in tasks:
             for arm in ARMS:
-                writer.writerow(dict(model=model, revision=revision, scoring=scoring,
-                                     task=task, arm=arm, attempt=1))
+                row = dict(model=model, revision=revision, scoring=scoring, task=task, arm=arm, attempt=1)
+                if by_unit:
+                    for unit in tasks[task]["units"]:
+                        writer.writerow(dict(row, unit=unit))
+                else:
+                    writer.writerow(row)
 
 
 def parse(raw, tasks):
     reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline=""))
-    if reader.fieldnames != FIELDS:
+    by_unit = reader.fieldnames == FIELDS + ["unit"]
+    if not by_unit and reader.fieldnames != FIELDS:
         raise ValueError("Expected the exact template header")
     rows = {task: {} for task in tasks}
     identities = set()
@@ -42,7 +48,7 @@ def parse(raw, tasks):
         identities.add(identity)
         if not all(identity) or len(identities) != 1:
             raise ValueError("Use one model, revision and scoring protocol per file")
-        if arm in rows[task] or row["attempt"] != "1":
+        if (not by_unit and arm in rows[task]) or row["attempt"] != "1":
             raise ValueError(f"{task}/{arm}: expected a unique first attempt")
         if outcome not in ("valid", "invalid", "missing", "pending"):
             raise ValueError(f"{task}/{arm}: missing or invalid outcome")
@@ -61,9 +67,25 @@ def parse(raw, tasks):
                 if not 0 <= score <= limit or (outcome == "missing" and score != 0):
                     raise ValueError(f"{task}/{arm}: invalid {metric}")
                 row[metric] = score
-        rows[task][arm] = row
+        if by_unit:
+            name = row.pop("unit")
+            values = [row.pop(k) for k in METRICS]
+            metadata, grades = rows[task].setdefault(arm, (row, {}))
+            if name not in tasks[task]["units"] or name in grades or row != metadata:
+                raise ValueError(f"{task}/{arm}: inconsistent, duplicate or unknown unit")
+            grades[name] = values
+        else:
+            rows[task][arm] = row
     if any(len(pair) != 2 for pair in rows.values()):
         raise ValueError("Incomplete roster: supply every planned first attempt")
+    if by_unit:
+        for task, pair in rows.items():
+            for arm, (metadata, grades) in pair.items():
+                if set(grades) != set(tasks[task]["units"]):
+                    raise ValueError(f"{task}/{arm}: incomplete unit set")
+                if metadata["outcome"] != "pending":
+                    metadata.update(task_mean(grades, tasks[task]["units"]))
+                pair[arm] = metadata
     return identities.pop(), rows
 
 
@@ -86,6 +108,26 @@ def summarize(identity, rows, tasks):
                            valid=sum(r["outcome"] == "valid" for r in items),
                            **{k: mean(r[k] for r in items) if items else None for k in ("gdt_ts", "tm_score")},
                            **{k: sum(r[k] for r in items) for k in COUNTS})
+    result["unit_mean"] = {}
+    for metric in METRICS:
+        means = {arm: weighted(paired, tasks, arm, metric) if paired else None for arm in ARMS}
+        means["delta"] = means["skills"] - means["baseline"] if paired else None
+        result["unit_mean"][metric] = means
+    return result
+
+
+def published(config, tasks, official):
+    raw = check((ROOT / "results.csv").read_bytes(), config["results_sha256"], "results")
+    identity, rows = parse(raw, tasks)
+    if identity != (config["model"], config["revision"], config["scoring"]):
+        raise ValueError("Unexpected experiment identity")
+    if not official:
+        return summarize(identity, rows, tasks)
+    evidence = official_snapshot()
+    count = reconcile(evidence, tasks, rows)
+    result = summarize((*identity[:2], evidence["protocol"]), rows, tasks)
+    result["verified_qwen_unit_grades"] = count
+    result["historical_codex"] = historical(evidence, tasks, set(tasks) - set(result["pending"]))
     return result
 
 
@@ -96,7 +138,7 @@ def display(result):
     if not n:
         return
     a, b = (result[k] for k in ARMS)
-    print("Metric                 Baseline        Skills        Change")
+    print("Task metrics           Baseline        Skills        Change")
     for k, digits in (("gdt_ts", 3), ("tm_score", 4), ("valid", 0), ("calls", 0),
                       ("output_tokens", 0), ("unacknowledged", 0)):
         diff = b[k] - a[k]
@@ -107,30 +149,43 @@ def display(result):
     for key in ("paired", "both_valid"):
         d = result[key]
         if d["n"]:
-            print(f"{key}: {d['wins']} wins, {d['losses']} losses, {d['ties']} ties;"
+            print(f"{key}: W/L/T {d['wins']}/{d['losses']}/{d['ties']};"
                   f" GDT_TS {d['delta_gdt_ts']:+.3f}")
+    print("Unit means             Baseline        Skills        Change")
+    for metric, row in result["unit_mean"].items():
+        print(f"{metric:18}{row['baseline']:>13.4f}{row['skills']:>14.4f}{row['delta']:>+14.4f}")
+    if "historical_codex" in result:
+        codex = result["historical_codex"]["gdt_ts"]
+        print(f"Historical Codex (descriptive only): GDT_TS {codex['task_mean']:.4f} / task,"
+              f" {codex['unit_mean']:.4f} / unit")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("csv", nargs="?", type=Path, help="Another model's independently scored CSV")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--official", action="store_true", help="Recompute from the pinned official-reference regrade")
+    parser.add_argument("--by-unit", action="store_true", help="Create one template row per evaluation unit")
     parser.add_argument("--template", type=Path, help="Create a new, empty paired CSV")
     parser.add_argument("--model")
     parser.add_argument("--revision")
     parser.add_argument("--scoring")
     args = parser.parse_args()
     config, tasks = snapshot()
+    if args.official and (args.csv or args.template):
+        parser.error("--official is only for the bundled historical regrade")
+    if args.by_unit and not args.template:
+        parser.error("--by-unit is a template option; input CSV format is detected automatically")
     if args.template:
         if args.csv or args.json or not args.model or not args.revision or not args.scoring:
             parser.error("Use --template with --model, --revision and --scoring only")
-        return template(args.template, args.model, args.revision, args.scoring, tasks)
+        return template(args.template, args.model, args.revision, args.scoring, tasks, args.by_unit)
     if args.model or args.revision or args.scoring:
         parser.error("Model metadata belongs in the CSV")
-    raw = args.csv.read_bytes() if args.csv else check(
-        (ROOT / "results.csv").read_bytes(), config["results_sha256"], "results")
-    identity, rows = parse(raw, tasks)
-    result = summarize(identity, rows, tasks)
+    if args.csv:
+        result = summarize(*parse(args.csv.read_bytes(), tasks), tasks)
+    else:
+        result = published(config, tasks, args.official)
     if args.json:
         print(json.dumps(result, indent=2, allow_nan=False))
     else:
