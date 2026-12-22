@@ -1,0 +1,55 @@
+{
+  "model": "Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "cli": "codex-cli 0.177.4",
+  "effort": "high",
+  "model_config": {
+    "model_context_window": 262144,
+    "model_auto_compact_token_limit": 235000
+  },
+  "thinking_token_budget": 16384,
+  "sampling": {
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "source": "checkpoint generation_config.json; no sampling override"
+  },
+  "action_seconds": 120,
+  "request_idle_timeout_seconds": 600,
+  "session_seconds": null,
+  "max_actions": null,
+  "cpu": 1,
+  "ram_gib": 2,
+  "pids": 64,
+  "network": false,
+  "tools": [
+    "execute_python"
+  ],
+  "image": "dfb-pilot:20261210-clean-v1",
+  "image_id": "sha256:01b1d55c32300bfb20d66f725a0befa2ed37c5c12eff95fd20af640b873e8a80",
+  "cases_sha256": "630d03ae1fbf03e488bf2362c60d2253b204da95da5c04bedee3da0297381b3c",
+  "dataset_revision": "9155eb6b33553d38b9bc377331c68e477ec54b61",
+  "dataset_sha256": "22690606d01a71020c186e6d033604023abdcdba23a3792d84b3315ffaaf7785",
+  "tasks_sha256": "7b573063eceb4e52d428bff1c74768bd76f72c9459df364522e0ff1c54ad9190",
+  "prompt_sha256": "582f221355cd94fe0db14f5c62f2aa5367f7c2eb7bb7fe15dde5717816df957b",
+  "skills": [
+    "modular-folding-workflow",
+    "torsion-domain-folding",
+    "openmm-allatom-contract"
+  ],
+  "instructions_sha256": "b7271e70f7a39e251ddf882ad26ea51cb1e6f5ee46950865cdf6108f7009b376",
+  "automatic_discovery": false,
+  "kit_sha256": "a20c291c72429e841ff0bd0aaf4837e6518f975e33fafd1832a2ec10b4548f8f",
+  "docker_archive_sha256": "6d72c75b5f7ea9dc3973cd6e9f5bf7410004f0fe12c740b94cfca3b7064899f3",
+  "summary_sha256": "15f132df97c795e402d556ff3f86d89ec6952ef724744c61d7adfdd16c2d7d51",
+  "return_sha256": {
+    "baseline": "10917c13d0761e0f212935b521ded4499a24cc83a9f99fe928bcf6906df2dbbf",
+    "skills": "05b86c4e6d41ed8ce0c1b44db9d8ff302ff8e0950cfd15eec56ba84c009c2b97"
+  },
+  "scoring": "elofsson-development-batch-v3",
+  "reference_revision": "b52476c64fc8fa6a6eb26516cbf4da8ad046bd3a",
+  "tmscore_binary_sha256": "f1b7fe975cb08144db3701dccbbdc8371095f304513849e0b1b190263c3037e0",
+  "exam_plan_sha256": "39a06eaf2b84e23059a98d42e9cea78c109a2788049fd0bdc54d1385eee641e0",
+  "unused_official_archive_sha256": "30e6bf992baed08695ebebe481711adea867b483015d30e18d170a0eee66ceb9",
+  "results_sha256": "cd6ac2028502399b41209064f9ea1168527b29cf522b488d72ea46c96d50448e"
+}

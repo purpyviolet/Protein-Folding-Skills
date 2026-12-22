@@ -9,7 +9,7 @@
 
 固定模型，只改变任务指令，结果会有什么不同？在 34 道可配对的开发题上，Qwen4-35B-A3B 的 **GDT_TS 均分从 7.219 提高到 10.806**，工具调用次数**减少了 65.6%**。另有 7 道题待核。
 
-[评测结果](#评测结果) · [工作流程](#工作流程) · [运行条件](#快速开始) · [English](README.md)
+[复算结果](evaluation/README.zh-CN.md) · [换底座做对照](evaluation/README.zh-CN.md#换底座) · [工作流程](#工作流程) · [English](README.md)
 
 ## 工作流程
 
@@ -19,7 +19,7 @@
 
 ## 快速开始
 
-本仓库提供 **Harness 的指令层**。浏览和安装 Skill 不需要 GPU。运行评测任务则需要独立的执行环境，提供 `mcp__bench` Python 工具和可跨调用保留文件的 `/work` 目录。
+本仓库提供 **Harness 的指令层**和[复现工具](evaluation/README.zh-CN.md)。安装 Skill 和复算首页结果都不需要 GPU。运行评测任务则需要独立的执行环境，提供 `mcp__bench` Python 工具和可跨调用保留文件的 `/work` 目录。
 
 **1. 查看模块。** 准备 Git 和 Node.js，通过 [Skills CLI](https://github.com/vercel-labs/skills) 列出三个 Skill：
 
@@ -52,7 +52,7 @@ Python 工具以及能在多次调用间保留文件的 /work 目录。
 
 安装后，客户端可以发现这三个模块。实际评测时，两组都关闭自动发现，实验组按下表顺序将三份文件合并为一份开发者指令。如果客户端只加载其中一个模块，配置就与本次评测不同。
 
-本仓库不包含执行环境、模型权重、题目、参考数据或独立评分器。
+复现工具从指定版本的上游文件恢复 41 道开发题。执行端、模型权重、参考结构和独立评分器需另行准备。
 
 </details>
 
@@ -76,6 +76,13 @@ Python 工具以及能在多次调用间保留文件的 /work 目录。
 </details>
 
 ## 评测结果
+
+```sh
+python evaluation/verify.py
+python evaluation/report.py
+```
+
+只需 Python 3.11+。[41 道题单](evaluation/tasks.json) · [82 条首试记录](evaluation/results.csv) · [评测配置](evaluation/protocol.json) · [题目恢复、Docker 和其他底座](evaluation/README.zh-CN.md)
 
 我们在 [Dream-Folding-Bench](https://github.com/google-research/dream-folding-bench) 的 CASP16 题集中选取 **41 道开发题**，比较两组首次尝试。两组均使用 **Qwen4-35B-A3B**、**Codex CLI 0.177.4** 和 `high` 推理强度。独立评分使用 [ElofssonLab 的 CASP16 参考数据](https://github.com/ElofssonLab/CASP16)。
 

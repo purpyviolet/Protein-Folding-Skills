@@ -9,7 +9,7 @@
 
 How much can task instructions change the performance of the same model? On 34 paired development tasks, Qwen4-35B-A3B averaged **10.806 GDT_TS with the skills, up from 7.219**. It made **65.6% fewer tool calls**. Seven additional pairs remain pending.
 
-[View the results](#evaluation) · [Explore the workflow](#overview) · [Check compatibility](#quick-start) · [中文说明](README.zh-CN.md)
+[Reproduce the table](evaluation/README.md) · [Evaluate another model](evaluation/README.md#another-model) · [Explore the workflow](#overview) · [中文说明](README.zh-CN.md)
 
 ## Overview
 
@@ -19,7 +19,7 @@ One agent works across many tool calls. The workflow skill tracks what the agent
 
 ## Quick Start
 
-This repository contains the **instruction layer** of the harness. You can inspect or install the skills without a GPU. Running a benchmark task requires a separate host with the `mcp__bench` Python tool and a persistent `/work` directory.
+This repository contains the **instruction layer** and a [reproducibility kit](evaluation/README.md). You can inspect the skills or recompute the published table without a GPU. Running a benchmark task requires a separate host with the `mcp__bench` Python tool and a persistent `/work` directory.
 
 **1. Inspect the collection** with Git, Node.js and the [Skills CLI](https://github.com/vercel-labs/skills):
 
@@ -52,7 +52,7 @@ Copy the three directories under `skills/` into the client's skill directory. Ke
 
 Installation makes the modules discoverable. In our evaluation, we disabled automatic discovery for both groups and supplied all three files together, in the order below, as developer instructions for the skills group. A client that loads only one module is running a different configuration.
 
-The benchmark host, model weights, tasks, references and independent scorer are separate from this repository.
+The kit restores the 41 development inputs from a pinned upstream file. The benchmark host, model weights, reference structures and independent scorer are separate.
 
 </details>
 
@@ -76,6 +76,13 @@ This example illustrates the intended decision rule. Passing a local check does 
 </details>
 
 ## Evaluation
+
+```sh
+python evaluation/verify.py
+python evaluation/report.py
+```
+
+Python 3.11+ only. [41 tasks](evaluation/tasks.json) · [82 first attempts](evaluation/results.csv) · [Protocol](evaluation/protocol.json) · [Data, Docker and other models](evaluation/README.md)
 
 We compared first attempts on **41 development tasks** from the [Dream-Folding-Bench](https://github.com/google-research/dream-folding-bench) CASP16 set. Both groups used **Qwen4-35B-A3B**, **Codex CLI 0.177.4** and `high` reasoning effort. We scored submissions separately using [ElofssonLab's CASP16 references](https://github.com/ElofssonLab/CASP16).
 

@@ -1,0 +1,8 @@
+__pycache__/
+/evaluation/local/
+cases.json
+set.json
+*.pdb
+*.tgz
+*.tar.gz
+*.zip
