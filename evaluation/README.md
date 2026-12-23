@@ -8,7 +8,7 @@ Run commands from the repository root. Python 3.11+ and the standard library suf
 | --- | --- |
 | Recompute the README numbers | This checkout only |
 | Recreate the original 41 inputs | This checkout and the pinned upstream `set.json` |
-| Compare another base model | Two independently graded first attempts per task, one per arm |
+| Compare another base model | Two or three independently graded first attempts per task, one per arm |
 | [Replay the archived grades](#examiner-replay) | Both original return ZIPs, references and the pinned Linux examiner |
 | Rerun inference | Separate client kit, CPU tool image and model server. These are not bundled. |
 | [Check the paper setup](#paper-protocol) | Pinned upstream checkout; the authors' run records are separate |
@@ -93,10 +93,22 @@ Fill the sheet with the external examiner's first-attempt results. `python evalu
 | Field | Contract |
 | --- | --- |
 | `outcome` | `valid` or `invalid`: keep actual grades. `missing`: confirmed absent, both scores zero. `pending`: unresolved execution or scoring, both scores empty. |
-| `gdt_ts`, `tm_score` | Raw unit scores, or unrounded task means in the 82-row format. Ranges: [0, 100] and [0, 1]. |
+| `gdt_ts`, `tm_score` | Raw unit scores, or unrounded task means in the task format. Ranges: [0, 100] and [0, 1]. |
 | `calls`, `unknown`, `unacknowledged`, `output_tokens` | Nonnegative task totals. Repeat the same counts and outcome for all units of a task in each arm; usage is counted once. Any unknown execution requires `pending`. Unverified delivery alone does not establish execution failure. |
 
-Never select the best attempt. A pending arm excludes both sides of that pair from paired metrics, not from the outcome counts. Unfinished rows are not confirmed missing submissions. For comparisons across models, check the paired task IDs, not just the counts.
+Never select the best attempt. A pending arm excludes all arms of that task from paired metrics, not from the outcome counts. Unfinished rows are not confirmed missing submissions. For comparisons across models, check the paired task IDs, not just the counts.
+
+### Optional three-arm comparison
+
+For a new study, pre-register a third arm, `workflow`. Its [fixed text](boundary.py) covers planning, checking feedback, checkpoints, recovery and delivery checks. It is not the full Skill with one component removed. The contrast with `skills` compares two instruction packages; it cannot isolate the effect of domain knowledge. Use a separate sheet for each model and client combination, with common budgets and scoring across arms. No historical third arm exists.
+
+```sh
+python evaluation/report.py --three-arm --template triple.csv --by-unit --model example-model --revision checkpoint-1 --scoring my-examiner-1
+# After independent scoring and evidence collection
+python evaluation/report.py --three-arm triple.csv --evidence evidence.json --config-sha256 PRE_REGISTERED_DIGEST --json
+```
+
+Expect 174 unit rows or 123 first attempts without `--by-unit`. Unverified delivery requires `pending` here. `common_contrasts` computes all three GDT_TS differences on the same settled triplets, including missing and invalid submissions. `paired` and `unit_mean.*.delta` still denote skills minus baseline; `all_valid` restricts that secondary contrast to triplets with three valid submissions. Reporting never starts inference.
 
 ## Historical tool image
 

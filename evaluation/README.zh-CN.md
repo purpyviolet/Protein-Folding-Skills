@@ -8,7 +8,7 @@
 | --- | --- |
 | 复算首页指标 | 仅本仓库 |
 | 恢复合作者当时的 41 份输入 | 本仓库和固定版本的上游 `set.json` |
-| 对比另一底座有无 Skill 的表现 | 每题两组首试的独立评分结果 |
+| 对比另一底座有无 Skill 的表现 | 每题两组或三组首试的独立评分结果 |
 | [重新给原提交打分](#独立验分) | 两份原始回传 ZIP、参考包、固定版本的 Linux 评分端 |
 | 重新推理 | 另需客户端包、CPU 工具镜像和模型服务，仓库不含这些组件 |
 | [核对论文设置](#论文协议) | 固定提交的上游仓库；论文逐次运行记录需另取 |
@@ -96,7 +96,19 @@ python evaluation/report.py --template comparison.csv --by-unit --model example-
 | `gdt_ts`、`tm_score` | 逐单元表填单元原始分数，逐题表填未经舍入的题内均分。范围分别为 [0, 100]、[0, 1]。 |
 | `calls`、`unknown`、`unacknowledged`、`output_tokens` | 每题每组填非负整数总量。同一提交各单元的计数和状态必须相同，用量只计一次。执行未知必须填 `pending`。无法证明完整送达不等于执行失败。 |
 
-不挑最好的一次。任一组待核时，两边同时退出配对统计，但仍保留在全量状态计数中。未完成不能报缺交。跨底座比较还要确认配对题目相同，不能只比题数。
+不挑最好的一次。任一组待核时，该题所有组同时退出配对统计，但仍保留在全量状态计数中。未完成不能报缺交。跨底座比较还要确认配对题目相同，不能只比题数。
+
+### 可选三组对照
+
+新实验可以预先登记第三组 `workflow`。它只增加[固定流程指令](boundary.py)，涉及计划、核对反馈、保留检查点、失败恢复与交付检查。它不是完整 Skill 的删减版。`skills` 与它的差值衡量两套指令的整体差异，不能单独归因于领域知识。每个模型、客户端组合单独建表，沿用相同预算和评分规则。历史数据没有第三组。
+
+```sh
+python evaluation/report.py --three-arm --template triple.csv --by-unit --model example-model --revision checkpoint-1 --scoring my-examiner-1
+# 填写独立评分和私有证据后执行
+python evaluation/report.py --three-arm triple.csv --evidence evidence.json --config-sha256 PRE_REGISTERED_DIGEST --json
+```
+
+每份表有 174 个单元行，去掉 `--by-unit` 后是 123 个首试行。送达不明也必须填 `pending`。`common_contrasts` 在同一批三组均已结算的题上计算三种 GDT_TS 差值，保留缺交与无效提交。`paired` 和 `unit_mean.*.delta` 仍指完整 Skill 减基线；`all_valid` 仅作三组均有效时的辅助对比。报表不会启动推理。
 
 ## 历史工具镜像
 

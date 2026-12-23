@@ -30,6 +30,10 @@ Only the 41 development tasks are accepted. Outside-roster tasks are not queued,
 
 Test each actual client with a non-biological fixture and a mock endpoint before accepting a new configuration. [test_boundary.py](test_boundary.py) exercises three JSON shapes without launching any SDK. A provider that hides the final payload or server-side history cannot be certified by these checks.
 
+**Raw client acceptance is still open.** Against a loopback mock, Codex CLI 0.177.4, Claude Code 2.1.353 and google-antigravity 0.1.24 added system or developer turns. With direct long output, the next request from the latter two did not contain the entire contiguous result. Extra context is not proof of a task leak.
+
+In a separate synthetic check each client returned short handles in three runs. After receipt, the fixture reconstructed a conversation from a fixed question, checked actions and restored public results, then applied the three treatments locally. All nine projections passed, including nonzero exit and 64 KiB output. This does not show the clients sent those treatments. No model was involved. **Never set `boundary_ok` from a projection.**
+
 Offline example, run inside `evaluation/`:
 
 ```python
@@ -50,10 +54,12 @@ assert b"private-job-canary" not in wire
 ```
 
 1. Create one `Boundary` per first attempt. Use the random `guard.session` for a fresh empty directory. Supply private run names, absolute paths and canaries in `private`. Isolate the roster, references, other sessions, results and logs. Disable extra tools, automatic discovery and shared memory.
-2. Pre-register `fixed`: the exact top-level envelope except `input` or `messages`. Never derive it from the untrusted request. The only difference between arms is the instruction treatment. For `skills`, include `verify_skills(snapshot()[0])` from `verify.py` exactly once in top-level `instructions` or `system`. No extra developer messages in the conversation.
+2. Pre-register `fixed`: the exact top-level envelope except `input` or `messages`. Never derive it from the untrusted request. Vary only the text returned by `boundary.treatment(arm)`. Add nothing for `baseline`; for `workflow` and `skills` include the assigned text exactly once in plain top-level `instructions` or `system`. No extra developer turns.
 3. Expose only the string from `receipt()` for completed results. It contains stdout, stderr, exit code and a random ID. Privately retain `guard.links` (public to original digests) and `guard.requests` (checked request digests). Verify actual bytes sent and completed replies separately. Never expose internal exceptions, file paths or journal digests.
 4. After all transformations and long-result restoration, call `check(raw_bytes)` immediately before transmission. Send only the returned bytes unchanged. Require a stateless, append-only transcript, original question and exact ordered tool results. Truncation, compaction, rewritten history and server-side state are unsupported. Stop on errors and retain the attempt as pending.
 5. This checks text and structure, not headers, provider-side prompts, hidden encodings or pretraining. Inspect actual permissions, mounts and transport separately. Repeat fixture checks after a client or model change. Keep credentials and raw reasoning out of shared records.
+
+For offline long-output tests, `receipt(original, indirect=True)` issues a session-local handle. `restore(value)` accepts only known handles with limited timing wrappers and returns the original public text. Final checks reject unrestored handles and missing, duplicate or reordered receipts. Never discard other context to make a check pass.
 
 ## Configuration and evidence
 
@@ -68,7 +74,9 @@ Freeze one `config.json` per model. All keys below are required, with nonempty s
 }
 ```
 
-Use the [CSV template](README.md#another-model). The private evidence JSON has exactly three keys: `config` (the object above), `csv_sha256` (final CSV bytes), `attempts` (82 first attempts even for a 116-row unit CSV). See [the executable example](test_evidence.py).
+Use the [CSV template](README.md#another-model). The private evidence JSON has exactly three keys: `config` (the object above), `csv_sha256` (final CSV bytes), `attempts` (82 first attempts for two arms or 123 for three, never repeated per unit). See [the executable example](test_evidence.py).
+
+Register the repository commit, arm list and treatment digests separately. The config digest binds only common settings. The SHA-256 of UTF-8 `boundary.WORKFLOW` without a trailing newline is `dbe446be3ec0750870646d277e9bbc818580afa8fdce905a666de0f9214e7ea0`.
 
 | Attempt fields | Source |
 |---|---|

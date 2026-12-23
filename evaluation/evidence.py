@@ -4,7 +4,7 @@ import re
 import sys
 from pathlib import Path
 
-from boundary import canonical, unique
+from boundary import canonical, treatment, unique
 from verify import digest, snapshot
 
 
@@ -27,9 +27,11 @@ def validate(raw, expected, identity, rows, csv_sha256):
     config, attempts = data["config"], data["attempts"]
     if fingerprint(config) != expected or tuple(config[k] for k in ("model", "revision", "scoring")) != identity:
         raise ValueError("Frozen configuration or CSV identity differs")
-    if not isinstance(attempts, list) or len(attempts) != 2 * len(rows):
+    if not isinstance(attempts, list) or len(attempts) != sum(map(len, rows.values())):
         raise ValueError("Incomplete evidence")
     protocol = snapshot()[0]
+    instructions = {"skills": protocol["instructions_sha256"], "baseline": None,
+                    "workflow": digest(treatment("workflow").encode())}
     seen, sessions = set(), set()
     for record in attempts:
         if not isinstance(record, dict):
@@ -44,16 +46,15 @@ def validate(raw, expected, identity, rows, csv_sha256):
         if not isinstance(session, str) or not re.fullmatch("[a-f0-9]{32}", session) or session in sessions:
             raise ValueError("Missing or reused session")
         sessions.add(session)
-        instructions = protocol["instructions_sha256"] if arm == "skills" else None
         if (record.get("config_sha256") != expected or "instructions_sha256" not in record
-                or record["instructions_sha256"] != instructions
+                or record["instructions_sha256"] != instructions[arm]
                 or record.get("cases_sha256") != protocol["cases_sha256"]
                 or record.get("outcome") != row["outcome"]):
             raise ValueError("Condition or outcome drift")
         if record["outcome"] == "pending":
             continue
         if (record.get("boundary_ok") is not True or type(record.get("requests")) is not int
-                or record["requests"] < 1 or type(record.get("delivered")) is not int
+                or record["requests"] < (2 if row["calls"] else 1) or type(record.get("delivered")) is not int
                 or record["delivered"] != row["calls"] or row["unacknowledged"]):
             raise ValueError("Unresolved delivery or privacy check must be pending")
         for field in ("journal_sha256", "examiner_sha256"):

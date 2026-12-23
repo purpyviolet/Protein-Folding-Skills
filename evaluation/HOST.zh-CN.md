@@ -30,6 +30,10 @@ python evaluation/report.py --official
 
 每个模型先在真实客户端用**非生物夹具和模拟服务**做一次端到端测试。`test_boundary.py` 覆盖三类 JSON 消息形状，不启动任何 SDK。客户端若无法提供序列化后的最终请求，或服务端隐藏历史与工具，不称为已核验匿名实验。
 
+**客户端现状：未通过原始请求验收。** 在本地模拟端点，Codex CLI 0.177.4、Claude Code 2.1.353 和 google-antigravity 0.1.24 均自行增加了系统或开发者消息。直接回传长文本时，后两者的后续请求中未找到连续完整的原文。额外字段不等于泄题，但不能忽略。
+
+在独立的合成测试中，三个客户端各跑三次，均能传回短句柄。测试端在收到请求后，用固定问题、核过参数的动作和还原的公开回执重建对话，再分别加入三种条件。9/9 通过，包括非零退出与 64 KiB 长输出。这只验证了重建与检查，不代表客户端发出了这些指令，也没有模型参与。**不要用重建结果填写 `boundary_ok`。**
+
 以下仅为离线示例，在 `evaluation/` 目录内运行。执行端只把 `receipt()` 返回的字符串交给客户端，保留原始回执供审计。
 
 ```python
@@ -50,10 +54,12 @@ assert b"private-job-canary" not in wire
 ```
 
 1. 每次首试新建 `Boundary`，用随机 `guard.session` 命名空工作目录。`private` 填入本次私有运行名、绝对路径和哨兵。题单、成绩、参考、其他会话和日志只放在考官端。禁用自动发现、跨会话记忆和额外工具。
-2. 预先固定 `fixed` 为不含 `input` / `messages` 的完整顶层对象，不得从待审请求照抄。两组只相差指令；有 Skill 组在顶层 `instructions` 或 `system` 中恰好一次提供 `verify_skills(snapshot()[0])` 的返回文本。两函数来自 `verify.py`。不支持会话内额外开发者指令。
+2. 预先固定 `fixed` 为不含 `input` / `messages` 的完整顶层对象，不得从待审请求照抄。组间只相差 `boundary.treatment(arm)` 的返回文本。`baseline` 不加指令；`workflow` 和 `skills` 各自在顶层 `instructions` 或 `system` 纯文本中恰好出现一次。不支持会话内额外开发者指令。
 3. 每次已完成调用只投影 `stdout`、`stderr`、`returncode` 和随机 ID。私有端保存 `guard.links`（公开回执摘要到原回执摘要）和 `guard.requests`（已检查请求摘要），另行核对实际发送字节和完成响应。`check()` 通过不等于送达。严禁把内部异常、审计摘要或目录名作为错误提示传给模型。
 4. 在所有客户端改写和长回执还原后、发送前调用 `check(raw_bytes)`，只允许发送原样返回的字节。检查器要求无状态、完整追加历史、原题和按序逐字一致的工具回执。不支持截断、历史替换、自动压缩或隐式服务端会话。异常后停止本次首试并记 `pending`。不得跳过检查重试。
 5. 这是文本与结构检查，不检查 HTTP 头、服务端提示、隐藏编码或模型预训练记忆。另查客户端工具权限、目录挂载、实际请求与响应。换客户端或模型版本后重新做夹具检查。不要在日志中记录密钥或公开原始推理文本。
+
+长回执的离线检查：`receipt(original, indirect=True)` 只产生本会话内的临时句柄。`restore(value)` 仅识别已登记的句柄和有限的计时包装，返回原公开文本。最终检查拒绝未还原的句柄以及乱序、缺失、重复的回执。不要删除其他上下文来让检查通过。
 
 ## 配置与回传
 
@@ -68,7 +74,9 @@ assert b"private-job-canary" not in wire
 }
 ```
 
-按[换底座](README.zh-CN.md#换底座)生成 CSV，另备私有 `evidence.json`。顶层仅有 `config`（上面的对象）、`csv_sha256`（最终 CSV 原始字节摘要）、`attempts`（82 条首试，即使逐单元 CSV 有 116 行）。可执行样例见 [test_evidence.py](test_evidence.py)。每条记录要求：
+按[换底座](README.zh-CN.md#换底座)生成 CSV，另备私有 `evidence.json`。顶层仅有 `config`（上面的对象）、`csv_sha256`（最终 CSV 原始字节摘要）、`attempts`（两组 82 条首试，三组 123 条，不按单元重复）。可执行样例见 [test_evidence.py](test_evidence.py)。每条记录要求：
+
+预先另存仓库提交号、组别清单及各组指令摘要，配置摘要只绑定共同配置。`workflow` 的指令摘要为 `boundary.WORKFLOW` 的 UTF-8 字节 SHA-256，不加换行：`dbe446be3ec0750870646d277e9bbc818580afa8fdce905a666de0f9214e7ea0`。
 
 | 字段 | 来源 |
 |---|---|

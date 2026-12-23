@@ -12,12 +12,13 @@ from units import METRICS, historical, reconcile, task_mean, weighted
 from verify import ROOT, check, digest, official_snapshot, snapshot
 
 ARMS = ("baseline", "skills")
+THREE = ("baseline", "workflow", "skills")
 COUNTS = ("calls", "unknown", "unacknowledged", "output_tokens")
 FIELDS = ["model", "revision", "scoring", "task", "arm", "attempt", "outcome",
           "gdt_ts", "tm_score", *COUNTS]
 
 
-def template(path, model, revision, scoring, tasks, by_unit=False):
+def template(path, model, revision, scoring, tasks, by_unit=False, arms=ARMS):
     if not all(s.strip() and not s.lstrip().startswith(("=", "+", "-", "@"))
                for s in (model, revision, scoring)):
         raise ValueError("Specify plain model, revision and scoring labels")
@@ -25,7 +26,7 @@ def template(path, model, revision, scoring, tasks, by_unit=False):
         writer = csv.DictWriter(stream, fieldnames=FIELDS + (["unit"] if by_unit else []), lineterminator="\n")
         writer.writeheader()
         for task in tasks:
-            for arm in ARMS:
+            for arm in arms:
                 row = dict(model=model, revision=revision, scoring=scoring, task=task, arm=arm, attempt=1)
                 if by_unit:
                     for unit in tasks[task]["units"]:
@@ -34,7 +35,7 @@ def template(path, model, revision, scoring, tasks, by_unit=False):
                     writer.writerow(row)
 
 
-def parse(raw, tasks):
+def parse(raw, tasks, arms=ARMS):
     reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline=""))
     by_unit = reader.fieldnames == FIELDS + ["unit"]
     if not by_unit and reader.fieldnames != FIELDS:
@@ -43,7 +44,7 @@ def parse(raw, tasks):
     identities = set()
     for row in reader:
         task, arm, outcome = row["task"], row["arm"], row["outcome"]
-        if None in row or None in row.values() or task not in tasks or arm not in ARMS:
+        if None in row or None in row.values() or task not in tasks or arm not in arms:
             raise ValueError(f"Malformed or unplanned row {reader.line_num}")
         identity = tuple(row[k].strip() for k in ("model", "revision", "scoring"))
         identities.add(identity)
@@ -59,6 +60,8 @@ def parse(raw, tasks):
             raise ValueError(f"{task}/{arm}: inconsistent usage counts")
         if row["unknown"] and outcome != "pending":
             raise ValueError(f"{task}/{arm}: unresolved execution requires pending")
+        if arms == THREE and row["unacknowledged"] and outcome != "pending":
+            raise ValueError(f"{task}/{arm}: unresolved delivery requires pending")
         for metric, limit in (("gdt_ts", 100), ("tm_score", 1)):
             if outcome == "pending":
                 if row[metric]:
@@ -77,7 +80,7 @@ def parse(raw, tasks):
             grades[name] = values
         else:
             rows[task][arm] = row
-    if any(len(pair) != 2 for pair in rows.values()):
+    if any(set(pair) != set(arms) for pair in rows.values()):
         raise ValueError("Incomplete roster: supply every planned first attempt")
     if by_unit:
         for task, pair in rows.items():
@@ -90,12 +93,12 @@ def parse(raw, tasks):
     return identities.pop(), rows
 
 
-def summarize(identity, rows, tasks):
+def summarize(identity, rows, tasks, arms=ARMS):
     paired = {k: pair for k, pair in rows.items() if all(r["outcome"] != "pending" for r in pair.values())}
     valid = [pair for pair in paired.values() if all(r["outcome"] == "valid" for r in pair.values())]
 
-    def changes(pairs):
-        values = [p["skills"]["gdt_ts"] - p["baseline"]["gdt_ts"] for p in pairs]
+    def changes(pairs, first="baseline", second="skills"):
+        values = [p[second]["gdt_ts"] - p[first]["gdt_ts"] for p in pairs]
         return dict(n=len(values), delta_gdt_ts=mean(values) if values else None,
                     wins=sum(x > 0 for x in values), losses=sum(x < 0 for x in values), ties=values.count(0))
 
@@ -104,7 +107,13 @@ def summarize(identity, rows, tasks):
                   planned_units=sum(len(task["units"]) for task in tasks.values()),
                   paired_units=sum(len(tasks[k]["units"]) for k in paired),
                   paired=changes(paired.values()), both_valid=changes(valid))
-    for arm in ARMS:
+    if arms == THREE:
+        result["common_contrasts"] = {
+            f"{b}_minus_{a}": changes(paired.values(), a, b)
+            for a, b in (("baseline", "workflow"), ("workflow", "skills"), ("baseline", "skills"))
+        }
+        result["all_valid"] = result.pop("both_valid")
+    for arm in arms:
         items = [p[arm] for p in paired.values()]
         result[arm] = dict(all_outcomes=dict(Counter(p[arm]["outcome"] for p in rows.values())),
                            valid=sum(r["outcome"] == "valid" for r in items),
@@ -112,7 +121,7 @@ def summarize(identity, rows, tasks):
                            **{k: sum(r[k] for r in items) for k in COUNTS})
     result["unit_mean"] = {}
     for metric in METRICS:
-        means = {arm: weighted(paired, tasks, arm, metric) if paired else None for arm in ARMS}
+        means = {arm: weighted(paired, tasks, arm, metric) if paired else None for arm in arms}
         means["delta"] = means["skills"] - means["baseline"] if paired else None
         result["unit_mean"][metric] = means
     return result
@@ -136,11 +145,20 @@ def published(config, tasks, official):
 def display(result):
     n = result["paired"]["n"]
     print(f"{result['model']} ({result['revision']}) | {result['scoring']}")
-    print(f"{n}/{result['tasks']} paired, {result['paired_units']} units, {len(result['pending'])} pending")
+    group = "complete triplets" if "common_contrasts" in result else "paired"
+    print(f"{n}/{result['tasks']} {group}, {result['paired_units']} units, {len(result['pending'])} pending")
     if "scope" in result:
         print(f"{result['scope']} | paired coverage: {n}/53 tasks, {result['paired_units']}/75 units"
               f" | {result['evidence']['verification']}")
     if not n:
+        return
+    if "common_contrasts" in result:
+        for arm in THREE:
+            r = result[arm]
+            print(f"{arm}: GDT_TS {r['gdt_ts']:.3f}, TM-score {r['tm_score']:.4f}, "
+                  f"valid {r['valid']}/{n}, calls {r['calls']}, output tokens {r['output_tokens']}")
+        for label, row in result["common_contrasts"].items():
+            print(f"{label}: GDT_TS {row['delta_gdt_ts']:+.3f} ({n} complete triplets)")
         return
     a, b = (result[k] for k in ARMS)
     print("Task metrics           Baseline        Skills        Change")
@@ -171,6 +189,7 @@ def main():
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--official", action="store_true", help="Recompute from the pinned official-reference regrade")
     parser.add_argument("--by-unit", action="store_true", help="Create one template row per evaluation unit")
+    parser.add_argument("--three-arm", action="store_true", help="External baseline/workflow/skills comparison")
     parser.add_argument("--template", type=Path, help="Create a new, empty paired CSV")
     parser.add_argument("--model")
     parser.add_argument("--revision")
@@ -179,6 +198,9 @@ def main():
     parser.add_argument("--config-sha256", help="Digest of the pre-registered common configuration")
     args = parser.parse_args()
     config, tasks = snapshot()
+    arms = THREE if args.three_arm else ARMS
+    if args.three_arm and not (args.template or args.csv):
+        parser.error("No three-arm historical study. Supply an external CSV or --template")
     if bool(args.evidence) != bool(args.config_sha256) or (args.evidence and not args.csv):
         parser.error("Supply --evidence and --config-sha256 together with an external CSV")
     if args.official and (args.csv or args.template):
@@ -188,13 +210,13 @@ def main():
     if args.template:
         if args.csv or args.json or not args.model or not args.revision or not args.scoring:
             parser.error("Use --template with --model, --revision and --scoring only")
-        return template(args.template, args.model, args.revision, args.scoring, tasks, args.by_unit)
+        return template(args.template, args.model, args.revision, args.scoring, tasks, args.by_unit, arms)
     if args.model or args.revision or args.scoring:
         parser.error("Model metadata belongs in the CSV")
     if args.csv:
         raw = args.csv.read_bytes()
-        identity, rows = parse(raw, tasks)
-        result = summarize(identity, rows, tasks)
+        identity, rows = parse(raw, tasks, arms)
+        result = summarize(identity, rows, tasks, arms)
         result["evidence"] = (evidence.validate(args.evidence.read_bytes(), args.config_sha256,
                                                 identity, rows, digest(raw))
                               if args.evidence else {"verification": "unverified_external_csv"})
