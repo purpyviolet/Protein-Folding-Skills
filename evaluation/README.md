@@ -76,6 +76,10 @@ An existing file works offline. Only the reviewed subset is restored to `evaluat
 
 ## Another model
 
+**Read the [host contract](HOST.md) first.** The historical clients returned task IDs and arm names in `remote_run`. Do not use them for anonymous runs. The new checks need integration at the external host. The repository is not a model runner. `--official` selects reference grades; it does not certify anonymity or leaderboard coverage.
+
+The full inventory is 53 tasks / 75 units. This development roster contains 41 / 58; 12 / 17 are outside the roster (10 excluded, one sealed, one withheld). Outside-roster tasks are neither missing submissions nor pending attempts. The report shows both planned and paired coverage. Do not relabel these as full-benchmark results.
+
 Create a blank 116-row sheet (58 units × two arms) for **one** checkpoint and scoring protocol. Omit `--by-unit` for 82 task rows.
 
 ```sh
@@ -84,7 +88,7 @@ python evaluation/report.py --template comparison.csv --by-unit --model example-
 
 Before collecting scores, freeze the model revision, client, effort, sampling, context, tool budget, image, task list and examiner for both arms. Disable automatic skill discovery in both. `baseline` has no added instructions; `skills` uses all three modules as developer instructions in [protocol order](protocol.json). The original Qwen client pins the model and parsers; editing a model name does not adapt that client. Use a compatible external host. Record configuration differences separately and do not pool runs with different reference sets.
 
-Fill the sheet with the external examiner's first-attempt results, then run `python evaluation/report.py comparison.csv --json`. The tool validates the declared identities and row coverage, not the external service or its receipts.
+Fill the sheet with the external examiner's first-attempt results. `python evaluation/report.py comparison.csv --json` is an **unverified CSV preview**. Use [the evidence check](HOST.md) for new handoffs. It checks consistency of the declarations, not the external service itself.
 
 | Field | Contract |
 | --- | --- |

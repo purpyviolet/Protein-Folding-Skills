@@ -7,8 +7,9 @@ import json
 from pathlib import Path
 from statistics import mean
 
+import evidence
 from units import METRICS, historical, reconcile, task_mean, weighted
-from verify import ROOT, check, official_snapshot, snapshot
+from verify import ROOT, check, digest, official_snapshot, snapshot
 
 ARMS = ("baseline", "skills")
 COUNTS = ("calls", "unknown", "unacknowledged", "output_tokens")
@@ -100,6 +101,7 @@ def summarize(identity, rows, tasks):
 
     result = dict(model=identity[0], revision=identity[1], scoring=identity[2],
                   tasks=len(tasks), pending=sorted(rows.keys() - paired.keys()),
+                  planned_units=sum(len(task["units"]) for task in tasks.values()),
                   paired_units=sum(len(tasks[k]["units"]) for k in paired),
                   paired=changes(paired.values()), both_valid=changes(valid))
     for arm in ARMS:
@@ -135,6 +137,9 @@ def display(result):
     n = result["paired"]["n"]
     print(f"{result['model']} ({result['revision']}) | {result['scoring']}")
     print(f"{n}/{result['tasks']} paired, {result['paired_units']} units, {len(result['pending'])} pending")
+    if "scope" in result:
+        print(f"{result['scope']} | paired coverage: {n}/53 tasks, {result['paired_units']}/75 units"
+              f" | {result['evidence']['verification']}")
     if not n:
         return
     a, b = (result[k] for k in ARMS)
@@ -170,8 +175,12 @@ def main():
     parser.add_argument("--model")
     parser.add_argument("--revision")
     parser.add_argument("--scoring")
+    parser.add_argument("--evidence", type=Path, help="Private examiner and host declarations for external CSV")
+    parser.add_argument("--config-sha256", help="Digest of the pre-registered common configuration")
     args = parser.parse_args()
     config, tasks = snapshot()
+    if bool(args.evidence) != bool(args.config_sha256) or (args.evidence and not args.csv):
+        parser.error("Supply --evidence and --config-sha256 together with an external CSV")
     if args.official and (args.csv or args.template):
         parser.error("--official is only for the bundled historical regrade")
     if args.by_unit and not args.template:
@@ -183,9 +192,20 @@ def main():
     if args.model or args.revision or args.scoring:
         parser.error("Model metadata belongs in the CSV")
     if args.csv:
-        result = summarize(*parse(args.csv.read_bytes(), tasks), tasks)
+        raw = args.csv.read_bytes()
+        identity, rows = parse(raw, tasks)
+        result = summarize(identity, rows, tasks)
+        result["evidence"] = (evidence.validate(args.evidence.read_bytes(), args.config_sha256,
+                                                identity, rows, digest(raw))
+                              if args.evidence else {"verification": "unverified_external_csv"})
     else:
         result = published(config, tasks, args.official)
+        result["evidence"] = {"verification": "historical_nonanonymous"}
+    result["scope"] = "CASP16 development subset"
+    result["coverage"] = {"benchmark_tasks": 53, "benchmark_units": 75,
+                          "outside_roster_tasks": 53 - result["tasks"],
+                          "outside_roster_units": 75 - result["planned_units"],
+                          "paired_tasks": result["paired"]["n"], "paired_units": result["paired_units"]}
     if args.json:
         print(json.dumps(result, indent=2, allow_nan=False))
     else:

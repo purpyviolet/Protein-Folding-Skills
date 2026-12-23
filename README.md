@@ -7,7 +7,9 @@
 
 **Three skills for coding agents that tackle closed-book protein folding benchmarks.**
 
-How much can task instructions change the performance of the same model? On 34 paired development tasks, Qwen4-35B-A3B averaged **10.806 GDT_TS with the skills, up from 7.219**. It made **65.6% fewer tool calls**. Seven additional pairs remain pending.
+On 34 paired development tasks, Qwen4-35B-A3B averaged **10.806 GDT_TS with the skills and 7.219 without**. It made **65.6% fewer tool calls**. Seven additional pairs remain pending.
+
+**Historical, non-anonymous comparison.** The old client included the task ID and experimental arm in tool receipts. The effect on scores is unknown. The comparison covers workflow, domain rules and executable examples together. For a new study, start with the [host privacy checks](evaluation/HOST.md), not the historical client ZIP.
 
 [Reproduce the table](evaluation/README.md) · [Evaluate another model](evaluation/README.md#another-model) · [Explore the workflow](#overview) · [中文说明](README.zh-CN.md)
 
@@ -71,7 +73,7 @@ The agent creates these working files during a task. The repository ships the in
 
 The agent has already saved a valid `model.pdb`. It writes the next candidate to a separate file. A local check fails, so the existing submission stays in place. The agent can use the failure report to revise the candidate. Only the independent evaluator sees the reference structure and computes the final score.
 
-This example illustrates the intended decision rule. Passing a local check does not guarantee a higher GDT_TS.
+The local check is a heuristic, not an independent validity test. In an offline replay it accepted three of four invalid files among 71 submissions from two other clients. Require separate sequence, atom-set and format checks on the exact submitted file.
 
 </details>
 

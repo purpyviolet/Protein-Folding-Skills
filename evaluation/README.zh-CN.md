@@ -76,6 +76,10 @@ python evaluation/verify.py --dataset evaluation/local/set.json
 
 ## 换底座
 
+**先读[执行端接入与验收](HOST.zh-CN.md)。** 旧客户端通过 `remote_run` 暴露题号和组别，不能用于匿名实验。新检查器须接在独立执行端，本仓库本身不运行模型。`--official` 表示使用官方参考重评，不代表匿名实验或官方全榜。
+
+完整清单为 53 题、75 个单元。开发集为 41 题、58 个单元，另有 12 题、17 个单元不在本次题单（排除 10 题、封存 1 题、保留未测 1 题）。题单以外不算缺交，也不算待核。报告同时给出计划和实际配对覆盖率，不将子集改称全榜。
+
 为每个模型版本和评分协议单独创建一份 116 行的空表（58 个单元 × 两组）。去掉 `--by-unit` 则生成 82 行的逐题空表。
 
 ```sh
@@ -84,7 +88,7 @@ python evaluation/report.py --template comparison.csv --by-unit --model example-
 
 开始前固定两组共用的模型版本、客户端、推理强度、采样、上下文、工具预算、镜像、题单和评分端。两组都关闭 Skill 自动发现。`baseline` 不加指令；`skills` 按[协议](protocol.json)列出的顺序一次性注入三个模块作为开发者指令。原 Qwen 客户端绑定了模型与解析器，不能只改模型名就当作已适配新底座。需要另备兼容的执行端，记录配置差异，不混用不同参考集的结果。
 
-把独立评分端的首试结果填回表格后，运行 `python evaluation/report.py comparison.csv --json`。工具核对表中声明的身份和记录完整性，不代替对外部服务或执行回执的核查。
+把独立评分端的首试结果填回表格后，`python evaluation/report.py comparison.csv --json` 只生成**未核验的 CSV 预览**。新交接请使用[证据检查](HOST.zh-CN.md)，核对声明的一致性。这不代替对真实服务和原始回执的核查。
 
 | 字段 | 填写规则 |
 | --- | --- |

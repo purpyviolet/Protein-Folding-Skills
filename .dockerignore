@@ -7,6 +7,10 @@ skills/*/**
 !evaluation/
 evaluation/**
 !evaluation/report.py
+!evaluation/boundary.py
+!evaluation/evidence.py
+!evaluation/test_boundary.py
+!evaluation/test_evidence.py
 !evaluation/verify.py
 !evaluation/units.py
 !evaluation/regrade.py

@@ -51,7 +51,9 @@ def verify_skills(config):
     for name in config["skills"]:
         text = (ROOT.parent / "skills" / name / "SKILL.md").read_bytes().decode()
         parts.append(f"## Procedure: {name}\n\n{text}")
-    check(("\n\n".join(parts) + "\n").encode(), config["instructions_sha256"], "instructions")
+    text = "\n\n".join(parts) + "\n"
+    check(text.encode(), config["instructions_sha256"], "instructions")
+    return text
 
 
 def restore(source, destination):

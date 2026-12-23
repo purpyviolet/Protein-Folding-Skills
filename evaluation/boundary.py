@@ -1,0 +1,189 @@
+"""Fail-closed checks for an external host. This module never contacts a model."""
+import json
+import re
+import secrets
+import unicodedata
+from urllib.parse import unquote
+
+from verify import digest, snapshot, verify_skills
+
+
+def canonical(obj):
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def unique(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("Duplicate JSON field")
+    return obj
+
+
+def normalize(text):
+    text = unicodedata.normalize("NFKC", unquote(text)).casefold()
+    return "".join(c for c in text if unicodedata.category(c) != "Cf")
+
+
+PRIVATE = re.compile(
+    r"t[0-9]{4}|remote_run|remote_call_id|reviewed_target|target_id|receipt_sha256|"
+    r"pilot_records|deployment_records|empty_workspace|cases\.json|official\.json|"
+    r"results\.csv|gdt[_ -]?ts|tm[_ -]?score|dfb_inline_|"
+    r"(?<![a-z0-9])(?:claude_|agy_)?(?:native|v5)(?![a-z0-9])|"
+    r"(?:^|[/\\])(?:baseline|skills)(?:[/\\]|$)|"
+    r"(?<![a-f0-9])[a-f0-9]{64}(?![a-f0-9])"
+)
+
+
+def strings(item):
+    if isinstance(item, dict):
+        for key, value in item.items():
+            yield key
+            yield from strings(value)
+    elif isinstance(item, list):
+        for value in item:
+            yield from strings(value)
+    elif isinstance(item, str):
+        yield item
+
+
+def tool_text(value):
+    if isinstance(value, str):
+        return value
+    if (isinstance(value, list) and len(value) == 1 and isinstance(value[0], dict)
+            and value[0].get("type") in ("text", "input_text", "output_text")
+            and isinstance(value[0].get("text"), str)):
+        return value[0]["text"]
+    raise ValueError("Unsupported tool output")
+
+
+def outputs(body):
+    if ("input" in body) == ("messages" in body):
+        raise ValueError("Expected exactly one conversation")
+    items = body.get("messages", body.get("input"))
+    if not isinstance(items, list) or not items:
+        raise ValueError("Missing conversation")
+    for item in items:
+        if not isinstance(item, dict):
+            raise ValueError("Unsupported message")
+        if item.get("type") in ("function_call_output", "custom_tool_call_output"):
+            if "role" in item or "content" in item:
+                raise ValueError("Ambiguous tool output")
+            yield tool_text(item.get("output"))
+        elif item.get("role") == "tool":
+            yield tool_text(item.get("content"))
+        elif item.get("role") == "user" and isinstance(item.get("content"), list):
+            for part in item["content"]:
+                if isinstance(part, dict) and part.get("type") == "tool_result":
+                    yield tool_text(part.get("content"))
+        elif item.get("role") not in ("user", "assistant") and item.get("type") not in (
+                "function_call", "custom_tool_call", "reasoning"):
+            raise ValueError("Unsupported conversation item")
+
+
+class Boundary:
+    """One instance per attempt. Keep all attributes and audit records examiner-side."""
+
+    def __init__(self, arm, *, prompt, private, fixed):
+        if arm not in ("baseline", "skills") or not isinstance(prompt, str) or not prompt:
+            raise ValueError("Require arm and expected question")
+        if not isinstance(private, (tuple, list)) or not private or not all(
+                isinstance(s, str) and s.strip() for s in private):
+            raise ValueError("Provide private run names, paths and canaries")
+        self.session = secrets.token_hex(16)
+        if (not isinstance(fixed, dict) or "input" in fixed or "messages" in fixed
+                or not isinstance(fixed.get("model"), str) or not fixed["model"]):
+            raise ValueError("Pin the request envelope without its conversation")
+        self.fixed = canonical(fixed)
+        self.private = tuple(normalize(s) for s in private)
+        self.prompt = prompt
+        self.skills = arm == "skills"
+        self.text = verify_skills(snapshot()[0])
+        self.fragments = {normalize(s.strip()) for s in self.text.splitlines() if len(s.strip()) >= 64}
+        self.fragments.update(snapshot()[0]["skills"])
+        self.links = {}
+        self.history = []
+        self.style = None
+        self.requests = []
+        self.stopped = False
+
+    def _scan(self, value):
+        text = normalize(value)
+        if (text in {"arm", "target", "run_id", "task_id", "submission_sha256"}
+                or PRIVATE.search(text) or any(key in text for key in self.private)):
+            raise ValueError("Private metadata in outbound content")
+        if not self.skills and any(fragment in text for fragment in self.fragments):
+            raise ValueError("Unexpected instruction fragment")
+
+    def receipt(self, original):
+        """Project before hashing. Return only a fresh public string, never the private envelope."""
+        try:
+            if not isinstance(original, dict):
+                raise ValueError("Missing executor receipt")
+            result = original.get("result")
+            if (self.stopped or original.get("type") != "executor_result"
+                    or original.get("execution_is_replay") is not False
+                    or original.get("state", "completed") != "completed"
+                    or not isinstance(result, dict) or type(result.get("returncode")) is not int
+                    or result.get("type", "tool_result") != "tool_result"
+                    or not all(isinstance(result.get(k), str) for k in ("stdout", "stderr"))):
+                raise ValueError("Unresolved or malformed executor receipt")
+            public = {k: result[k] for k in ("returncode", "stdout", "stderr")}
+            for key in ("stdout", "stderr"):
+                self._scan(public[key])
+            public["id"] = secrets.token_hex(16)
+            text = canonical(public)
+            private_hash = digest(canonical(original).encode())
+            if private_hash in self.links.values():
+                raise ValueError("Duplicate executor receipt")
+            self.links[digest(text.encode())] = private_hash
+            return text
+        except Exception:
+            self.stopped = True
+            raise
+
+    def check(self, raw):
+        """Inspect final UTF-8 JSON bytes after client transformations; send only the same bytes."""
+        try:
+            if self.stopped or not isinstance(raw, bytes):
+                raise ValueError("Stopped or non-byte request")
+            body = json.loads(raw.decode("utf8"), object_pairs_hook=unique)
+            if (not isinstance(body, dict) or body.get("previous_response_id") or body.get("store")
+                    or body.get("conversation") or body.get("metadata")):
+                raise ValueError("Expected a stateless request")
+            if canonical({k: v for k, v in body.items() if k not in ("messages", "input")}) != self.fixed:
+                raise ValueError("Request envelope drift")
+            for value in strings(body):
+                self._scan(value)
+            items = body.get("messages", body.get("input"))
+            seen = [digest(text.encode()) for text in outputs(body)]
+            style = "messages" if "messages" in body else "input"
+            if self.style not in (None, style) or items[0].get("role") != "user":
+                raise ValueError("Unexpected conversation shape")
+            if not self.history and len(items) != 1:
+                raise ValueError("Initial request must contain only the original question")
+            if seen != list(self.links):
+                raise ValueError("Missing, altered, reordered or foreign tool result")
+            history = [digest(canonical(item).encode()) for item in items]
+            if self.history and history[:len(self.history)] != self.history:
+                raise ValueError("History replaced or compacted")
+            messages = [i for i in items if i.get("role") == "user"]
+            if not messages or tool_text(messages[0].get("content")) != self.prompt:
+                raise ValueError("Original question missing or changed")
+            for message in messages[1:]:
+                parts = message.get("content")
+                if not isinstance(parts, list) or not parts or not all(
+                        isinstance(p, dict) and p.get("type") == "tool_result" for p in parts):
+                    raise ValueError("Additional user instructions")
+            instructions = [body.get("instructions"), body.get("system")]
+            if any(i.get("role") in ("developer", "system") for i in items):
+                raise ValueError("Use pinned top-level instructions only")
+            count = sum(v.count(self.text) for v in strings(instructions))
+            if count != int(self.skills) or sum(v.count(self.text) for v in strings(body)) != count:
+                raise ValueError("Unexpected instruction delivery")
+            self.history = history
+            self.style = style
+            self.requests.append(digest(raw))
+            return raw
+        except Exception:
+            self.stopped = True
+            raise
