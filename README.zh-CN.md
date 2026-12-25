@@ -7,9 +7,14 @@
 
 **面向蛋白质折叠闭卷评测的三个编程智能体技能。**
 
-在 34 道配对开发题上，Qwen4-35B-A3B 有、无 Skill 的 **GDT_TS 均分分别为 10.806 和 7.219**，有 Skill 组的工具调用次数**减少了 65.6%**。另有 7 道题待核。
+> [!NOTE]
+> **研究预览版 · 持续更新中**
+>
+> 本版提供三个 Skill 和[离线评测工具](evaluation/README.zh-CN.md)，无需模型即可复算已发布的表格。推理执行端需另行准备。[客户端隐私验收](evaluation/HOST.zh-CN.md)和跨底座对照仍在推进。
 
-**历史实验未完全匿名。** 旧客户端的工具回执含题号和实验组别，对分数的影响未知。这里评测的是流程、领域规则和代码示例的组合。新实验请先完成[执行端隐私检查](evaluation/HOST.zh-CN.md)，勿直接复用历史客户端 ZIP。
+**初步结果。** 41 道开发题中，34 道有配对成绩，另有 7 道待核。在这 34 道题上，Qwen4-35B-A3B 有、无 Skill 的 **GDT_TS 均分分别为 10.806 和 7.219**，有 Skill 组的工具调用次数**减少了 65.6%**。
+
+旧客户端的工具回执含题号和实验组别，对分数的影响未知。上述结果反映整套指令在开发子集上的表现，不是盲测或官方全榜成绩。匿名对照请勿复用历史客户端 ZIP。
 
 [复算结果](evaluation/README.zh-CN.md) · [换底座做对照](evaluation/README.zh-CN.md#换底座) · [工作流程](#工作流程) · [English](README.md)
 
@@ -121,6 +126,8 @@ python evaluation/report.py --official
 
 </details>
 
-## 致谢
+## 许可与致谢
+
+本预览版尚未选定开源许可证。第三方材料沿用各自的许可条款。
 
 项目采用 [Agent Skills 格式规范](https://agentskills.io/specification)。工作流图的视觉设计参考 Anthropic 的 [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents)，首页编排参考 [Editable Design](https://github.com/yejy53/Editable-Design)。

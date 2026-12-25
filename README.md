@@ -5,11 +5,16 @@
 [![Evaluation](https://img.shields.io/badge/CASP16-34_paired_tasks-22647B)](#evaluation)
 [![简体中文](https://img.shields.io/badge/README-简体中文-555555)](README.zh-CN.md)
 
-**Three skills for coding agents that tackle closed-book protein folding benchmarks.**
+**Three skills for coding agents working on closed-book protein folding benchmarks.**
 
-On 34 paired development tasks, Qwen4-35B-A3B averaged **10.806 GDT_TS with the skills and 7.219 without**. It made **65.6% fewer tool calls**. Seven additional pairs remain pending.
+> [!NOTE]
+> **Research preview · Actively updated**
+>
+> This preview includes the three skills and an [offline evaluation kit](evaluation/README.md). You can recompute the published tables without a model. The inference host is separate. [Client privacy checks](evaluation/HOST.md) and comparisons across base models are still in progress.
 
-**Historical, non-anonymous comparison.** The old client included the task ID and experimental arm in tool receipts. The effect on scores is unknown. The comparison covers workflow, domain rules and executable examples together. For a new study, start with the [host privacy checks](evaluation/HOST.md), not the historical client ZIP.
+**Preliminary results.** On 34 of 41 development tasks with paired scores, Qwen4-35B-A3B averaged **10.806 GDT_TS with the skills and 7.219 without**. The skills group made **65.6% fewer tool calls**. Seven pairs remain pending.
+
+The historical client exposed task IDs and group labels in tool receipts. The effect is unknown. These figures describe the full instruction package on a development subset, not a blind test or an official leaderboard result. Do not reuse the historical client ZIP for anonymous comparisons.
 
 [Reproduce the table](evaluation/README.md) · [Evaluate another model](evaluation/README.md#another-model) · [Explore the workflow](#overview) · [中文说明](README.zh-CN.md)
 
@@ -121,6 +126,8 @@ The two groups ran in separate batches. These figures describe the full skill co
 
 </details>
 
-## Acknowledgements
+## License and attribution
+
+No open-source license has been selected for this preview. Third-party materials remain subject to their original terms.
 
 The collection follows the [Agent Skills specification](https://agentskills.io/specification). The workflow diagram takes visual inspiration from Anthropic's [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents). The documentation layout draws on [Editable Design](https://github.com/yejy53/Editable-Design).

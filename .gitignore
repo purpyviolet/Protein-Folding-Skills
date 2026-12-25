@@ -1,5 +1,16 @@
 __pycache__/
 /evaluation/local/
+# Keep host configuration, examiner records and local comparisons private.
+.env
+.env.*
+*.pem
+*.key
+config.json
+evidence*.json
+*.jsonl
+*.log
+comparison*.csv
+triple*.csv
 cases.json
 set.json
 *.pdb
