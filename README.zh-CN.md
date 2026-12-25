@@ -126,6 +126,27 @@ python evaluation/report.py --official
 
 </details>
 
+## 评测基准引用
+
+Zheng et al. (2026). *Dream-Folding-Bench: Can Coding Agents Fold Proteins on Their Own?*
+
+[项目主页](https://zhengkid.github.io/dream-folding-bench/) · [论文（PDF）](https://github.com/google-research/dream-folding-bench/blob/9155eb6b33553d38b9bc377331c68e477ec54b61/paper/Dream_Fold_Bench.pdf) · [GitHub 仓库](https://github.com/google-research/dream-folding-bench)
+
+<details>
+<summary>Dream-Folding-Bench 的 BibTeX 引用</summary>
+
+```bibtex
+@misc{dreamfoldingbench2026,
+  title        = {Dream-Folding-Bench: Can Coding Agents Fold Proteins on Their Own?},
+  author       = {Zheng, Tong and Chen, Yanshuo and Wu, Xidong and Zhang, Zheng and Wei, Ruoqiao and Guo, Meiqi and Bao, Huiwen and Liu, Rui and Liu, Yisi and Su, Hance and Yu, Kelin and Wei, Tianxin and Qu, Guannan and Cheng, Xinwu and Huang, Heng},
+  year         = {2026},
+  howpublished = {\url{https://github.com/google-research/dream-folding-bench}},
+  note         = {GitHub repository}
+}
+```
+
+</details>
+
 ## 许可与致谢
 
 本预览版尚未选定开源许可证。第三方材料沿用各自的许可条款。

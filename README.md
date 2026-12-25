@@ -126,6 +126,27 @@ All 34 scored pairs ended naturally. The broker recorded completed execution for
 
 </details>
 
+## Benchmark citation
+
+Zheng et al. (2026). *Dream-Folding-Bench: Can Coding Agents Fold Proteins on Their Own?*
+
+[Project page](https://zhengkid.github.io/dream-folding-bench/) · [Paper (PDF)](https://github.com/google-research/dream-folding-bench/blob/9155eb6b33553d38b9bc377331c68e477ec54b61/paper/Dream_Fold_Bench.pdf) · [GitHub repository](https://github.com/google-research/dream-folding-bench)
+
+<details>
+<summary>BibTeX for Dream-Folding-Bench</summary>
+
+```bibtex
+@misc{dreamfoldingbench2026,
+  title        = {Dream-Folding-Bench: Can Coding Agents Fold Proteins on Their Own?},
+  author       = {Zheng, Tong and Chen, Yanshuo and Wu, Xidong and Zhang, Zheng and Wei, Ruoqiao and Guo, Meiqi and Bao, Huiwen and Liu, Rui and Liu, Yisi and Su, Hance and Yu, Kelin and Wei, Tianxin and Qu, Guannan and Cheng, Xinwu and Huang, Heng},
+  year         = {2026},
+  howpublished = {\url{https://github.com/google-research/dream-folding-bench}},
+  note         = {GitHub repository}
+}
+```
+
+</details>
+
 ## License and attribution
 
 No open-source license has been selected for this preview. Third-party materials remain subject to their original terms.
