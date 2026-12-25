@@ -99,13 +99,18 @@ def summarize(identity, rows, tasks, arms=ARMS):
 
     def changes(pairs, first="baseline", second="skills"):
         values = [p[second]["gdt_ts"] - p[first]["gdt_ts"] for p in pairs]
+        fewer = [p[second]["output_tokens"] < p[first]["output_tokens"] for p in pairs]
         return dict(n=len(values), delta_gdt_ts=mean(values) if values else None,
+                    fewer_output_tokens=sum(fewer),
+                    wins_with_fewer_output_tokens=sum(x > 0 and saved for x, saved in zip(values, fewer)),
                     wins=sum(x > 0 for x in values), losses=sum(x < 0 for x in values), ties=values.count(0))
 
+    transitions = Counter(f"{p['baseline']['outcome']}_to_{p['skills']['outcome']}" for p in paired.values())
     result = dict(model=identity[0], revision=identity[1], scoring=identity[2],
                   tasks=len(tasks), pending=sorted(rows.keys() - paired.keys()),
                   planned_units=sum(len(task["units"]) for task in tasks.values()),
                   paired_units=sum(len(tasks[k]["units"]) for k in paired),
+                  submission_transitions=dict(sorted(transitions.items())),
                   paired=changes(paired.values()), both_valid=changes(valid))
     if arms == THREE:
         result["common_contrasts"] = {
@@ -152,13 +157,16 @@ def display(result):
               f" | {result['evidence']['verification']}")
     if not n:
         return
+    print("Submissions (baseline to skills):",
+          ", ".join(f"{k}={v}" for k, v in result["submission_transitions"].items()))
     if "common_contrasts" in result:
         for arm in THREE:
             r = result[arm]
             print(f"{arm}: GDT_TS {r['gdt_ts']:.3f}, TM-score {r['tm_score']:.4f}, "
                   f"valid {r['valid']}/{n}, calls {r['calls']}, output tokens {r['output_tokens']}")
         for label, row in result["common_contrasts"].items():
-            print(f"{label}: GDT_TS {row['delta_gdt_ts']:+.3f} ({n} complete triplets)")
+            print(f"{label}: GDT_TS {row['delta_gdt_ts']:+.3f} ({n} complete triplets);"
+                  f" higher GDT_TS and fewer output tokens {row['wins_with_fewer_output_tokens']}/{n}")
         return
     a, b = (result[k] for k in ARMS)
     print("Task metrics           Baseline        Skills        Change")
@@ -173,7 +181,8 @@ def display(result):
         d = result[key]
         if d["n"]:
             print(f"{key}: W/L/T {d['wins']}/{d['losses']}/{d['ties']};"
-                  f" GDT_TS {d['delta_gdt_ts']:+.3f}")
+                  f" GDT_TS {d['delta_gdt_ts']:+.3f};"
+                  f" higher GDT_TS and fewer output tokens {d['wins_with_fewer_output_tokens']}/{d['n']}")
     print("Unit means             Baseline        Skills        Change")
     for metric, row in result["unit_mean"].items():
         print(f"{metric:18}{row['baseline']:>13.4f}{row['skills']:>14.4f}{row['delta']:>+14.4f}")

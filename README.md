@@ -7,16 +7,18 @@
 
 **Three skills for coding agents working on closed-book protein folding benchmarks.**
 
+[Replay a failure](examples/receipt-replay/README.md) · [Install and check](#quick-start) · [Recompute results](#evaluation) · [Evaluate another model](evaluation/README.md#another-model)
+
 > [!NOTE]
 > **Research preview · Actively updated**
 >
-> This preview includes the three skills and an [offline evaluation kit](evaluation/README.md). You can recompute the published tables without a model. The inference host is separate. [Client privacy checks](evaluation/HOST.md) and comparisons across base models are still in progress.
+> Run the example and recompute the tables offline with Python 3.11+. New runs require a separate [inference host](evaluation/HOST.md). Client checks and cross-model comparisons are in progress.
 
-**Preliminary results.** On 34 of 41 development tasks with paired scores, Qwen4-35B-A3B averaged **10.806 GDT_TS with the skills and 7.219 without**. The skills group made **65.6% fewer tool calls**. Seven pairs remain pending.
+**Preliminary results.** On 34 of 41 development tasks with paired scores, Qwen4-35B-A3B averaged **10.806 GDT_TS with the skills and 7.219 without**. On **21 of those 34 tasks**, it scored higher and used fewer output tokens. Seven pairs remain pending.
+
+**What was tested?** Installation lets the client choose which skills to load. In the experiment, both groups had automatic discovery disabled. The skills group received all three modules together, in [protocol order](evaluation/protocol.json), as developer instructions.
 
 The client used in this study included task IDs and group labels in tool receipts. Their effect on scores is unknown. For new comparisons, follow the [host privacy checks](evaluation/HOST.md).
-
-[Reproduce the table](evaluation/README.md) · [Evaluate another model](evaluation/README.md#another-model) · [Explore the workflow](#overview) · [中文说明](README.zh-CN.md)
 
 ## Overview
 
@@ -26,25 +28,24 @@ One agent works across many tool calls. The workflow skill tracks what the agent
 
 ## Quick Start
 
-This repository contains the **instruction layer** and a [reproducibility kit](evaluation/README.md). You can inspect the skills or recompute the published table without a GPU. Running a benchmark task requires a separate host with the `mcp__bench` Python tool and a persistent `/work` directory.
-
-**1. Inspect the collection** with Git, Node.js and the [Skills CLI](https://github.com/vercel-labs/skills):
+**1. Replay a failed update.** Clone the repository and run the [synthetic CSV example](examples/receipt-replay/README.md). No model, GPU or API key is needed.
 
 ```sh
 git clone https://github.com/purpyviolet/Protein-Folding-Skills.git
 cd Protein-Folding-Skills
-npx skills add . --list
+python examples/receipt-replay/replay.py
 ```
 
-The command should list the three skills below. It does not run a model or start an evaluation.
+Watch the file hash: a rejected update preserves it, a verified correction changes it, and an unconfirmed receipt leaves the decision `pending`.
 
-**2. Install the skills** in your preferred client:
+**2. Inspect and install.** With Node.js and the [Skills CLI](https://github.com/vercel-labs/skills), list the three modules, then choose a client:
 
 ```sh
+npx skills add . --list
 npx skills add .
 ```
 
-**3. Check the host** before starting a reviewed, benign benchmark task. Example prompt:
+**3. Check the host.** In a new session, check for the `mcp__bench` Python tool and persistent storage before starting a reviewed, benign task:
 
 ```text
 List the Protein Folding Skills available in this session.
@@ -52,12 +53,12 @@ Check whether the benchmark Python tool and a persistent /work directory
 are available. Report any missing prerequisites without starting a task.
 ```
 
+To check activation, look for reads of each `SKILL.md` in the client's event log. If the client only lists available modules, activation remains unknown.
+
 <details>
 <summary><strong>Manual installation and evaluation setup</strong></summary>
 
 Copy the three directories under `skills/` into the client's skill directory. Keep each `SKILL.md` in its own folder.
-
-Installation makes the modules discoverable. In our evaluation, we disabled automatic discovery for both groups and supplied all three files together, in the order below, as developer instructions for the skills group. A client that loads only one module is running a different configuration.
 
 The kit restores the 41 development inputs from a pinned upstream file. The benchmark host, model weights, reference structures and independent scorer are separate.
 
@@ -107,7 +108,13 @@ We regraded the same submissions against the official CASP16 domain references. 
 
 **Scoring by task or by unit.** The table weights the 34 paired tasks equally. Averaging over their 50 evaluation units instead gives multi-unit tasks more weight. By unit, mean GDT_TS was **7.6116 without skills and 12.7104 with skills (+5.0988)**. [Scoring protocol](evaluation/README.md#paper-protocol)
 
-**Both submissions passed validation on 18 tasks.** GDT_TS was higher with skills on 16 of these tasks and lower on 2, with a mean difference of **+2.682**.
+**Where did the two extra valid submissions come from?** Seven tasks had a missing submission without skills and a valid one with skills. Five had a valid baseline but no valid submission with skills: three were missing and two failed validation.
+
+[![Submission outcomes by task: 18 valid in both groups, 7 only with skills, 5 only without and 4 in neither.](assets/submission-outcomes.svg)](assets/submission-outcomes.svg)
+
+**Both submissions passed validation on 18 tasks.** GDT_TS was higher with skills on 16 and lower on 2, with a mean difference of **+2.682**. On **14/18**, the higher score came with fewer output tokens.
+
+Run `python evaluation/report.py --official --json` for `submission_transitions` and `wins_with_fewer_output_tokens`. The latter counts tasks where both comparisons are strict, before rounding.
 
 <details>
 <summary><strong>Scoring, missing submissions and tool receipts</strong></summary>

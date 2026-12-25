@@ -42,6 +42,16 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(result["paired_units"], 2)
         self.rows[2][6:9] = ["pending", "", ""]
         self.assertIsNone(self.evaluate()["paired"]["delta_gdt_ts"])
+        self.assertEqual(self.evaluate()["submission_transitions"], {})
+
+    def test_joint_win_requires_both_strict_changes_on_the_same_task(self):
+        self.rows[1][7] = "11"
+        self.rows[3][-1] = "29"
+        result = self.evaluate()["paired"]
+        self.assertEqual((result["wins"], result["fewer_output_tokens"]), (1, 1))
+        self.assertEqual(result["wins_with_fewer_output_tokens"], 0)
+        self.rows[1][-1] = "29"
+        self.assertEqual(self.evaluate()["paired"]["wins_with_fewer_output_tokens"], 1)
 
     def test_reject_bad_scores_and_identity_drift(self):
         original = self.rows[0][:]

@@ -81,6 +81,13 @@ class OfficialTests(unittest.TestCase):
         self.assertEqual((result["paired"]["n"], result["paired_units"], len(result["pending"])),
                          (34, 50, 7))
         self.assertAlmostEqual(result["paired"]["delta_gdt_ts"], 3.5866911764705884)
+        self.assertEqual(result["paired"]["fewer_output_tokens"], 28)
+        self.assertEqual(result["paired"]["wins_with_fewer_output_tokens"], 21)
+        self.assertEqual(result["both_valid"]["wins_with_fewer_output_tokens"], 14)
+        self.assertEqual(result["submission_transitions"], {
+            "valid_to_valid": 18, "valid_to_invalid": 2, "valid_to_missing": 3,
+            "missing_to_valid": 7, "invalid_to_missing": 3, "missing_to_missing": 1,
+        })
         self.assertAlmostEqual(result["unit_mean"]["gdt_ts"]["delta"], 5.0988)
         self.assertAlmostEqual(result["unit_mean"]["tm_score"]["delta"], 0.040128)
         self.assertAlmostEqual(result["historical_codex"]["gdt_ts"]["unit_mean"], 14.1606)

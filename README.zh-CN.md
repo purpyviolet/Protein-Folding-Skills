@@ -7,16 +7,18 @@
 
 **面向蛋白质折叠闭卷评测的三个编程智能体技能。**
 
+[回放一次失败](examples/receipt-replay/README.md#中文说明) · [安装与检查](#快速开始) · [复算结果](#评测结果) · [换底座做对照](evaluation/README.zh-CN.md#换底座)
+
 > [!NOTE]
 > **研究预览版 · 持续更新中**
 >
-> 本版提供三个 Skill 和[离线评测工具](evaluation/README.zh-CN.md)，无需模型即可复算已发布的表格。推理执行端需另行准备。[客户端隐私验收](evaluation/HOST.zh-CN.md)和跨底座对照仍在推进。
+> 使用 Python 3.11+ 即可离线运行示例、复算表格。新实验需另备[推理执行端](evaluation/HOST.zh-CN.md)。客户端验收和跨底座对照仍在推进。
 
-**初步结果。** 41 道开发题中，34 道有配对成绩，另有 7 道待核。在这 34 道题上，Qwen4-35B-A3B 有、无 Skill 的 **GDT_TS 均分分别为 10.806 和 7.219**，有 Skill 组的工具调用次数**减少了 65.6%**。
+**初步结果。** 41 道开发题中，34 道有配对成绩，另有 7 道待核。在这 34 道题上，Qwen4-35B-A3B 有、无 Skill 的 **GDT_TS 均分分别为 10.806 和 7.219**。其中 **21 道题既提高了分数，又减少了输出 token**。
+
+**实验用了哪些模块？** 日常安装后，客户端按需选择模块。本次实验中，两组都关闭了自动发现，有 Skill 组按[协议顺序](evaluation/protocol.json)将三个模块合并为一份开发者指令，一次性加载。
 
 本次实验中，客户端的工具回执含题号和实验组别，对分数的影响未知。新实验请参阅[执行端隐私检查](evaluation/HOST.zh-CN.md)。
-
-[复算结果](evaluation/README.zh-CN.md) · [换底座做对照](evaluation/README.zh-CN.md#换底座) · [工作流程](#工作流程) · [English](README.md)
 
 ## 工作流程
 
@@ -26,25 +28,24 @@
 
 ## 快速开始
 
-本仓库提供 **Harness 的指令层**和[复现工具](evaluation/README.zh-CN.md)。安装 Skill 和复算首页结果都不需要 GPU。运行评测任务则需要独立的执行环境，提供 `mcp__bench` Python 工具和可跨调用保留文件的 `/work` 目录。
-
-**1. 查看模块。** 准备 Git 和 Node.js，通过 [Skills CLI](https://github.com/vercel-labs/skills) 列出三个 Skill：
+**1. 回放一次失败。** 克隆仓库后运行[合成 CSV 示例](examples/receipt-replay/README.md#中文说明)，无需模型、GPU 或 API 密钥。
 
 ```sh
 git clone https://github.com/purpyviolet/Protein-Folding-Skills.git
 cd Protein-Folding-Skills
-npx skills add . --list
+python examples/receipt-replay/replay.py
 ```
 
-这一步只检查模块能否被发现，不调用模型，也不启动评测。
+观察文件哈希：新文件校验失败时哈希不变，修正并通过后才改变；无法确认回执是否送达时，状态为 `pending`。
 
-**2. 安装。** 选择要安装的模块和客户端：
+**2. 查看并安装。** 准备 Node.js，通过 [Skills CLI](https://github.com/vercel-labs/skills) 列出三个模块，再选择客户端安装：
 
 ```sh
+npx skills add . --list
 npx skills add .
 ```
 
-**3. 检查运行条件。** 在开始经过审查的无害评测任务之前，可以先向智能体提问：
+**3. 检查运行条件。** 在新会话中确认 `mcp__bench` Python 工具和持久存储可用，再开始经过审查的无害评测任务：
 
 ```text
 请列出当前会话可用的 Protein Folding Skills，检查评测环境是否提供
@@ -52,12 +53,12 @@ Python 工具以及能在多次调用间保留文件的 /work 目录。
 只报告检查结果和缺少的条件，不启动任务。
 ```
 
+要确认实际加载了哪些模块，可查客户端事件日志中各份 `SKILL.md` 的读取记录。如果只能看到可用模块清单，实际加载情况仍然未知。
+
 <details>
 <summary><strong>手动安装与评测配置</strong></summary>
 
 将 `skills/` 下的三个子目录复制到客户端的技能目录，每份 `SKILL.md` 保留在自己的文件夹里。
-
-安装后，客户端可以发现这三个模块。实际评测时，两组都关闭自动发现，实验组按下表顺序将三份文件合并为一份开发者指令。如果客户端只加载其中一个模块，配置就与本次评测不同。
 
 复现工具从指定版本的上游文件恢复 41 道开发题。执行端、模型权重、参考结构和独立评分器需另行准备。
 
@@ -107,7 +108,13 @@ python evaluation/report.py --official
 
 **按题计分与按单元计分。** 上表中 34 道配对题的权重相同。若按这批题的 50 个评分单元取平均，包含多个单元的题目权重就更大。此时，无 Skill 组的 GDT_TS 均分为 **7.6116**，有 Skill 组为 **12.7104（+5.0988）**。[查看评分协议](evaluation/README.zh-CN.md#论文协议)
 
-**双方提交均有效的 18 道题中**，有 Skill 组的 GDT_TS 在 16 题上更高、2 题上更低，平均高出 **2.682 分**。
+**多出的两份有效提交来自哪里？** 7 道题从无 Skill 时缺交变为有 Skill 时有效提交；另有 5 道题原本提交有效，加入 Skill 后 3 道缺交、2 道未通过校验。
+
+[![行是无 Skill 组，列是有 Skill 组。18 题双方有效，7 题仅有 Skill 组有效，5 题仅无 Skill 组有效，4 题双方均未有效提交。](assets/submission-outcomes.svg)](assets/submission-outcomes.svg)
+
+**双方提交均有效的 18 道题中**，有 Skill 组的 GDT_TS 在 16 题上更高、2 题上更低，平均高出 **2.682 分**。其中 **14 道题**同时提分并减少了输出 token。
+
+运行 `python evaluation/report.py --official --json` 可查看提交状态变化 `submission_transitions` 和同题提分降耗数 `wins_with_fewer_output_tokens`。后者按未舍入的逐题分数统计，分数持平或输出 token 不变均不计入。
 
 <details>
 <summary><strong>评分方法、缺交和工具回执</strong></summary>

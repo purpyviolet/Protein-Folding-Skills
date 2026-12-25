@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="462" viewBox="0 0 1120 462" role="img" aria-labelledby="title desc">
+  <title id="title">First-attempt submissions on 34 paired tasks</title>
+  <desc id="desc">Rows show the baseline, columns show all three skills. Eighteen submissions were valid in both groups, seven only with skills, five only without, and four in neither group. Seven pending pairs are excluded.</desc>
+  <rect width="1120" height="462" fill="#faf9f6"/>
+  <g font-family="Arial,Helvetica,sans-serif" fill="#202824">
+    <text x="40" y="46" font-size="28" font-weight="700">Submission outcomes</text>
+    <text x="40" y="78" font-size="19" fill="#545952">34 paired tasks · 7 pending pairs excluded</text>
+    <text x="1080" y="46" text-anchor="end" font-size="28" font-weight="700" fill="#17664f">23 to 25 valid submissions</text>
+    <g font-size="20" font-weight="700">
+      <text x="40" y="144">Without skills</text>
+      <text x="280" y="117">With all three skills</text>
+    </g>
+    <path d="M280 127H914" stroke="#979e97" stroke-width="1.5"/>
+    <g font-size="20" text-anchor="middle">
+      <text x="383" y="154">Valid</text>
+      <text x="597" y="154">Invalid</text>
+      <text x="811" y="154">Missing</text>
+      <text x="1000" y="154" fill="#545952">Total</text>
+    </g>
+    <g font-size="22">
+      <text x="40" y="209">Valid</text>
+      <text x="40" y="279">Invalid</text>
+      <text x="40" y="349">Missing</text>
+      <text x="40" y="417" fill="#545952">Total</text>
+    </g>
+    <g fill="#e9ebe7">
+      <rect x="280" y="169" width="206" height="62" fill="#d6e4ea"/>
+      <rect x="494" y="169" width="206" height="62" fill="#f5e1d8"/>
+      <rect x="708" y="169" width="206" height="62" fill="#f5e1d8"/>
+      <rect x="280" y="239" width="206" height="62"/>
+      <rect x="494" y="239" width="206" height="62"/>
+      <rect x="708" y="239" width="206" height="62"/>
+      <rect x="280" y="309" width="206" height="62" fill="#17664f"/>
+      <rect x="494" y="309" width="206" height="62"/>
+      <rect x="708" y="309" width="206" height="62"/>
+    </g>
+    <g font-size="28" font-weight="700" text-anchor="middle">
+      <text x="383" y="210" data-transition="valid_to_valid">18</text>
+      <text x="597" y="210" fill="#913f25" data-transition="valid_to_invalid">2</text>
+      <text x="811" y="210" fill="#913f25" data-transition="valid_to_missing">3</text>
+      <text x="383" y="280" data-transition="invalid_to_valid">0</text>
+      <text x="597" y="280" data-transition="invalid_to_invalid">0</text>
+      <text x="811" y="280" data-transition="invalid_to_missing">3</text>
+      <text x="383" y="350" fill="#fff" data-transition="missing_to_valid">7</text>
+      <text x="597" y="350" data-transition="missing_to_invalid">0</text>
+      <text x="811" y="350" data-transition="missing_to_missing">1</text>
+    </g>
+    <g font-size="23" font-weight="700" text-anchor="middle" fill="#545952">
+      <text x="1000" y="209">23</text>
+      <text x="1000" y="279">3</text>
+      <text x="1000" y="349">8</text>
+      <text x="383" y="417" fill="#17664f">25</text>
+      <text x="597" y="417">2</text>
+      <text x="811" y="417">7</text>
+      <text x="1000" y="417">34</text>
+    </g>
+  </g>
+</svg>

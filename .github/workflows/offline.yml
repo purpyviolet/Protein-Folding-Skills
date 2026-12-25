@@ -1,0 +1,25 @@
+name: Offline checks
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Verify frozen inputs
+        run: python3 evaluation/verify.py
+      - name: Test evaluation and examples
+        run: |
+          python3 -m unittest discover -s evaluation -v
+          python3 -m unittest discover -s examples/receipt-replay -v
+      - name: Replay synthetic receipts
+        run: python3 examples/receipt-replay/replay.py
+      - name: Recompute published results
+        run: python3 evaluation/report.py --official
