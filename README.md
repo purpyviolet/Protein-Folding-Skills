@@ -14,7 +14,7 @@
 
 **Preliminary results.** On 34 of 41 development tasks with paired scores, Qwen4-35B-A3B averaged **10.806 GDT_TS with the skills and 7.219 without**. The skills group made **65.6% fewer tool calls**. Seven pairs remain pending.
 
-The historical client exposed task IDs and group labels in tool receipts. The effect is unknown. These figures describe the full instruction package on a development subset, not a blind test or an official leaderboard result. Do not reuse the historical client ZIP for anonymous comparisons.
+The client used in this study included task IDs and group labels in tool receipts. Their effect on scores is unknown. For new comparisons, follow the [host privacy checks](evaluation/HOST.md).
 
 [Reproduce the table](evaluation/README.md) · [Evaluate another model](evaluation/README.md#another-model) · [Explore the workflow](#overview) · [中文说明](README.zh-CN.md)
 
@@ -91,7 +91,9 @@ python evaluation/report.py --official
 
 Python 3.11+ only. [41 tasks](evaluation/tasks.json) · [82 first attempts](evaluation/results.csv) · [Protocol](evaluation/protocol.json) · [Data, Docker and other models](evaluation/README.md)
 
-We compared first attempts on **41 development tasks** from the [Dream-Folding-Bench](https://github.com/google-research/dream-folding-bench) CASP16 set. Both groups used **Qwen4-35B-A3B**, **Codex CLI 0.177.4** and `high` reasoning effort. We regraded the same submissions against the official CASP16 domain references. The [unit scores](evaluation/official.json) reproduce the original ElofssonLab-based task means.
+We selected **41 of the 53 CASP16 tasks** in [Dream-Folding-Bench](https://github.com/google-research/dream-folding-bench) for development. We compared first attempts with and without all three skills in separate batches, using **Qwen4-35B-A3B**, **Codex CLI 0.177.4** and `high` reasoning effort for both.
+
+We regraded the same submissions against the official CASP16 domain references. The [unit scores](evaluation/official.json) reproduce the original ElofssonLab-based task means.
 
 [![GDT_TS increased on 24 tasks, decreased on 9 and stayed the same on 1. Each bar represents one paired task.](assets/paired-results.svg)](assets/paired-results.svg)
 
@@ -103,9 +105,9 @@ We compared first attempts on **41 development tasks** from the [Dream-Folding-B
 | Tool calls | 5,041 | **1,736** | −65.6% |
 | Output tokens | 15,988,941 | **5,657,426** | −64.6% |
 
-**Weighting matters.** The table gives each task one vote. Giving each of the 50 paired evaluation units one vote instead yields GDT_TS **7.6116 → 12.7104 (+5.0988)**. This is the same development subset, not the paper's 53-task leaderboard. [Protocol differences and replay instructions](evaluation/README.md#paper-protocol).
+**Scoring by task or by unit.** The table weights the 34 paired tasks equally. Averaging over their 50 evaluation units instead gives multi-unit tasks more weight. By unit, mean GDT_TS was **7.6116 without skills and 12.7104 with skills (+5.0988)**. [Scoring protocol](evaluation/README.md#paper-protocol)
 
-**Did scores improve when both submissions were valid?** On those 18 tasks, the agent scored higher with skills on 16 and lower on 2. Mean GDT_TS rose by 2.682 points. This diagnostic subset excludes failures, so the main comparison retains all 34 scored pairs.
+**Both submissions passed validation on 18 tasks.** GDT_TS was higher with skills on 16 of these tasks and lower on 2, with a mean difference of **+2.682**.
 
 <details>
 <summary><strong>Scoring, missing submissions and tool receipts</strong></summary>
@@ -121,8 +123,6 @@ We compared first attempts on **41 development tasks** from the [Dream-Folding-B
 Seven baseline attempts had unresolved tool execution. We set aside both sides of those pairs, including seven valid submissions with skills. Confirmed missing submissions score zero. For submitted files that failed validation, we retain the independent scorer's result. We average scoring units within each task and weight tasks equally.
 
 All 34 scored pairs ended naturally. The broker recorded completed execution for every tool call in those pairs. It could not verify delivery of the full result to the model for 147 of 5,041 baseline calls and 45 of 1,736 calls with skills. These gaps limit conclusions about the agent's intermediate decisions. They do not establish that the results were lost.
-
-The two groups ran in separate batches. These figures describe the full skill collection on a development subset, not an official leaderboard score, an unseen test set or a comparison of different base models.
 
 </details>
 

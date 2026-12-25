@@ -14,7 +14,7 @@
 
 **初步结果。** 41 道开发题中，34 道有配对成绩，另有 7 道待核。在这 34 道题上，Qwen4-35B-A3B 有、无 Skill 的 **GDT_TS 均分分别为 10.806 和 7.219**，有 Skill 组的工具调用次数**减少了 65.6%**。
 
-旧客户端的工具回执含题号和实验组别，对分数的影响未知。上述结果反映整套指令在开发子集上的表现，不是盲测或官方全榜成绩。匿名对照请勿复用历史客户端 ZIP。
+本次实验中，客户端的工具回执含题号和实验组别，对分数的影响未知。新实验请参阅[执行端隐私检查](evaluation/HOST.zh-CN.md)。
 
 [复算结果](evaluation/README.zh-CN.md) · [换底座做对照](evaluation/README.zh-CN.md#换底座) · [工作流程](#工作流程) · [English](README.md)
 
@@ -91,7 +91,9 @@ python evaluation/report.py --official
 
 只需 Python 3.11+。[41 道题单](evaluation/tasks.json) · [82 条首试记录](evaluation/results.csv) · [评测配置](evaluation/protocol.json) · [题目恢复、Docker 和其他底座](evaluation/README.zh-CN.md)
 
-我们在 [Dream-Folding-Bench](https://github.com/google-research/dream-folding-bench) 的 CASP16 题集中选取 **41 道开发题**，比较两组首次尝试。两组均使用 **Qwen4-35B-A3B**、**Codex CLI 0.177.4** 和 `high` 推理强度。我们已用 CASP16 官方参考重评同一批提交，从[逐单元结果](evaluation/official.json)复算出的逐题均分与原先用 ElofssonLab 参考得到的结果一致。
+我们从 [Dream-Folding-Bench](https://github.com/google-research/dream-folding-bench) 的 53 道 CASP16 题中选取 **41 道作为开发集**，分两批比较无 Skill 和启用全部三个 Skill 时的首次尝试。两组均使用 **Qwen4-35B-A3B**、**Codex CLI 0.177.4** 和 `high` 推理强度。
+
+我们用 CASP16 官方参考重评了同一批提交。从[逐单元结果](evaluation/official.json)复算出的逐题均分与原先用 ElofssonLab 参考得到的结果一致。
 
 [![每根柱子代表一道题启用 Skill 前后的 GDT_TS 分差。24 题提高，9 题下降，1 题持平。](assets/paired-results.svg)](assets/paired-results.svg)
 
@@ -103,9 +105,9 @@ python evaluation/report.py --official
 | 工具调用总次数 | 5,041 | **1,736** | −65.6% |
 | 输出 token 总数 | 15,988,941 | **5,657,426** | −64.6% |
 
-**为什么还有另一组均分？** 上表每题权重相同。若按论文的统计方式，让 50 个配对评分单元各占一份，多单元题的权重就会变大，GDT_TS 为 **7.6116 → 12.7104（+5.0988）**。这仍是同一开发子集，不是论文的 53 题全榜。[查看协议差异和复现步骤](evaluation/README.zh-CN.md#论文协议)。
+**按题计分与按单元计分。** 上表中 34 道配对题的权重相同。若按这批题的 50 个评分单元取平均，包含多个单元的题目权重就更大。此时，无 Skill 组的 GDT_TS 均分为 **7.6116**，有 Skill 组为 **12.7104（+5.0988）**。[查看评分协议](evaluation/README.zh-CN.md#论文协议)
 
-**两组都成功提交时，得分还有提高吗？** 在双方提交均有效的 18 道题中，启用 Skill 后有 16 题得分提高、2 题下降，GDT_TS 均分提高 2.682 分。这个子集排除了失败任务，所以主结果仍按全部 34 对计算。
+**双方提交均有效的 18 道题中**，有 Skill 组的 GDT_TS 在 16 题上更高、2 题上更低，平均高出 **2.682 分**。
 
 <details>
 <summary><strong>评分方法、缺交和工具回执</strong></summary>
@@ -121,8 +123,6 @@ python evaluation/report.py --official
 无 Skill 组有 7 题无法确认工具是否执行完毕。这 7 题在有 Skill 组均有效提交，配对时两边同时暂不计入。确认缺交按零分计入。已提交但未通过有效性检查的文件保留独立评分器给出的实际分数。每道题先对评分单元取平均，再对题目等权平均。
 
 纳入评分的 34 对均自然结束，所有工具调用都有执行完成记录。不过，无 Skill 组有 147/5,041 次调用、有 Skill 组有 45/1,736 次调用，日志无法确认完整结果是否送达模型。这限制了我们对中间决策的解释，但不足以判定回执丢失。
-
-两组分批运行。结果反映整套指令在开发子集上的表现，不代表官方全榜成绩、独立留出集成绩或不同底座模型之间的差异。
 
 </details>
 
