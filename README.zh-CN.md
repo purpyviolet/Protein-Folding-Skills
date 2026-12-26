@@ -7,18 +7,18 @@
 
 **面向蛋白质折叠闭卷评测的三个编程智能体技能。**
 
-[回放一次失败](examples/receipt-replay/README.md#中文说明) · [安装与检查](#快速开始) · [复算结果](#评测结果) · [换底座做对照](evaluation/README.zh-CN.md#换底座)
+[结构对照](evaluation/structures.md) · [快速开始](#快速开始) · [复算结果](#评测结果) · [换底座做对照](evaluation/README.zh-CN.md#换底座)
 
-> [!NOTE]
-> **研究预览版 · 持续更新中**
->
-> 使用 Python 3.11+ 即可离线运行示例、复算表格。新实验需另备[推理执行端](evaluation/HOST.zh-CN.md)。客户端验收和跨底座对照仍在推进。
+**研究预览版，持续更新中。** 41 道开发题中，34 道有配对成绩，另有 7 道待核。在这 34 道题上，Qwen4-35B-A3B 有、无 Skill 的 **GDT_TS 均分分别为 10.806 和 7.219**。其中 21 道题既提高了分数，又减少了输出 token。
 
-**初步结果。** 41 道开发题中，34 道有配对成绩，另有 7 道待核。在这 34 道题上，Qwen4-35B-A3B 有、无 Skill 的 **GDT_TS 均分分别为 10.806 和 7.219**。其中 **21 道题既提高了分数，又减少了输出 token**。
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/structures/domain-context.png">
+  <img src="assets/structures/domain-context.gif" alt="T1239v1 无 Skill、有 Skill 与 CASP16 实验结构。彩色区域为第 4 个结构域。整题 GDT_TS 从 12.46 升至 23.27，该结构域从 19.70 升至 44.70。">
+</picture>
 
-**实验用了哪些模块？** 日常安装后，客户端按需选择模块。本次实验中，两组都关闭了自动发现，有 Skill 组按[协议顺序](evaluation/protocol.json)将三个模块合并为一份开发者指令，一次性加载。
+**图 1. T1239v1 的局部与整体对照。** **a**，两份最终预测与实验参考。彩色部分是第 4 个结构域，灰色是其余部分。各结构域的相对位置仍有明显差异。**b**，放大第 402–467 号残基。有 Skill 的预测和参考结构中都能看到两段长螺旋在同一端相连。动图仅旋转视角，结构保持不变。这是双方首试均有效的 18 题中，整题提分最大的一例。
 
-本次实验中，客户端的工具回执含题号和实验组别，对分数的影响未知。新实验请参阅[执行端隐私检查](evaluation/HOST.zh-CN.md)。
+[高清静态图](assets/structures/domain-context.png) · [四个结构域逐一对照](evaluation/structures.md#one-target-four-domains) · [查看全部 18 组](evaluation/structures.md#paired-predictions)
 
 ## 工作流程
 
@@ -27,6 +27,8 @@
 [![三个模块共享工作目录。检查失败时，智能体保留原有提交并记录失败原因。](assets/architecture.zh-CN.png)](assets/architecture.zh-CN.png)
 
 ## 快速开始
+
+使用 Python 3.11+ 即可离线运行示例、复算表格。新实验需另备[推理执行端](evaluation/HOST.zh-CN.md)。客户端验收和跨底座对照仍在推进。
 
 **1. 回放一次失败。** 克隆仓库后运行[合成 CSV 示例](examples/receipt-replay/README.md#中文说明)，无需模型、GPU 或 API 密钥。
 
@@ -93,6 +95,10 @@ python evaluation/report.py --official
 只需 Python 3.11+。[41 道题单](evaluation/tasks.json) · [82 条首试记录](evaluation/results.csv) · [评测配置](evaluation/protocol.json) · [题目恢复、Docker 和其他底座](evaluation/README.zh-CN.md)
 
 我们从 [Dream-Folding-Bench](https://github.com/google-research/dream-folding-bench) 的 53 道 CASP16 题中选取 **41 道作为开发集**，分两批比较无 Skill 和启用全部三个 Skill 时的首次尝试。两组均使用 **Qwen4-35B-A3B**、**Codex CLI 0.177.4** 和 `high` 推理强度。
+
+日常安装后，客户端按需选择模块。本次实验中，两组都关闭了自动发现，有 Skill 组按[协议顺序](evaluation/protocol.json)将三个模块合并为一份开发者指令，一次性加载。
+
+本次实验中，客户端的工具回执含题号和实验组别，对分数的影响未知。新实验请参阅[执行端隐私检查](evaluation/HOST.zh-CN.md)。
 
 我们用 CASP16 官方参考重评了同一批提交。从[逐单元结果](evaluation/official.json)复算出的逐题均分与原先用 ElofssonLab 参考得到的结果一致。
 

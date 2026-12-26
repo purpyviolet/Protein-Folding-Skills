@@ -7,18 +7,18 @@
 
 **Three skills for coding agents working on closed-book protein folding benchmarks.**
 
-[Replay a failure](examples/receipt-replay/README.md) · [Install and check](#quick-start) · [Recompute results](#evaluation) · [Evaluate another model](evaluation/README.md#another-model)
+[Structure comparisons](evaluation/structures.md) · [Quick start](#quick-start) · [Recompute results](#evaluation) · [Evaluate another model](evaluation/README.md#another-model)
 
-> [!NOTE]
-> **Research preview · Actively updated**
->
-> Run the example and recompute the tables offline with Python 3.11+. New runs require a separate [inference host](evaluation/HOST.md). Client checks and cross-model comparisons are in progress.
+**Research preview.** On 34 of 41 development tasks with paired scores, Qwen4-35B-A3B averaged **10.806 GDT_TS with the skills and 7.219 without**. On 21 of those 34 tasks, it scored higher and used fewer output tokens. Seven pairs remain pending.
 
-**Preliminary results.** On 34 of 41 development tasks with paired scores, Qwen4-35B-A3B averaged **10.806 GDT_TS with the skills and 7.219 without**. On **21 of those 34 tasks**, it scored higher and used fewer output tokens. Seven pairs remain pending.
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/structures/domain-context.png">
+  <img src="assets/structures/domain-context.gif" alt="T1239v1 predictions without and with skills beside the CASP16 reference. The highlighted domain has two long helices in the skills prediction and the reference. Task GDT_TS rises from 12.46 to 23.27; domain 4 rises from 19.70 to 44.70.">
+</picture>
 
-**What was tested?** Installation lets the client choose which skills to load. In the experiment, both groups had automatic discovery disabled. The skills group received all three modules together, in [protocol order](evaluation/protocol.json), as developer instructions.
+**Figure 1. Local agreement and global differences on T1239v1.** **a**, The two final predictions and the experimental reference, with domain 4 in color. The domains still differ in their relative positions. **b**, A closer view of residues 402–467. The prediction with skills shows two long helices connected at one end, as in the reference. The camera rotates around fixed structures. This example had the largest task-level gain among the 18 pairs with two valid submissions.
 
-The client used in this study included task IDs and group labels in tool receipts. Their effect on scores is unknown. For new comparisons, follow the [host privacy checks](evaluation/HOST.md).
+[High-resolution still](assets/structures/domain-context.png) · [All four domains](evaluation/structures.md#one-target-four-domains) · [All 18 pairs](evaluation/structures.md#paired-predictions)
 
 ## Overview
 
@@ -27,6 +27,8 @@ One agent works across many tool calls. The workflow skill tracks what the agent
 [![How the three skills share a workspace and preserve the previous submission when a check fails.](assets/architecture.png)](assets/architecture.png)
 
 ## Quick Start
+
+The offline examples require Python 3.11+. New runs require an [inference host](evaluation/HOST.md). Client checks and cross-model comparisons are in progress.
 
 **1. Replay a failed update.** Clone the repository and run the [synthetic CSV example](examples/receipt-replay/README.md). No model, GPU or API key is needed.
 
@@ -93,6 +95,10 @@ python evaluation/report.py --official
 Python 3.11+ only. [41 tasks](evaluation/tasks.json) · [82 first attempts](evaluation/results.csv) · [Protocol](evaluation/protocol.json) · [Data, Docker and other models](evaluation/README.md)
 
 We selected **41 of the 53 CASP16 tasks** in [Dream-Folding-Bench](https://github.com/google-research/dream-folding-bench) for development. We compared first attempts with and without all three skills in separate batches, using **Qwen4-35B-A3B**, **Codex CLI 0.177.4** and `high` reasoning effort for both.
+
+Installation lets the client choose which skills to load. In the experiment, both groups had automatic discovery disabled. The skills group received all three modules together, in [protocol order](evaluation/protocol.json), as developer instructions.
+
+The client used in this study included task IDs and group labels in tool receipts. Their effect on scores is unknown. For new comparisons, follow the [host privacy checks](evaluation/HOST.md).
 
 We regraded the same submissions against the official CASP16 domain references. The [unit scores](evaluation/official.json) reproduce the original ElofssonLab-based task means.
 
