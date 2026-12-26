@@ -2,12 +2,12 @@
 
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-3_modules-226852)](#skills)
 [![Quick Start](https://img.shields.io/badge/Quick_Start-Installation-655B99)](#quick-start)
-[![Evaluation](https://img.shields.io/badge/CASP16-34_paired_tasks-22647B)](#evaluation)
+[![Evaluation](https://img.shields.io/badge/CASP16-Qwen_and_Kimi-22647B)](#evaluation)
 [![简体中文](https://img.shields.io/badge/README-简体中文-555555)](README.zh-CN.md)
 
 **Three skills for coding agents working on closed-book protein folding benchmarks.**
 
-[Structure comparisons](evaluation/structures.md) · [Quick start](#quick-start) · [Recompute results](#evaluation) · [Evaluate another model](evaluation/README.md#another-model)
+[Structure comparisons](evaluation/structures.md) · [Quick start](#quick-start) · [Kimi results](#kimi-k32-flash) · [Recompute Qwen results](#qwen4-35b-a3b) · [Evaluate another model](evaluation/README.md#another-model)
 
 **Research preview.** On 34 of 41 development tasks with paired scores, Qwen4-35B-A3B averaged **10.806 GDT_TS with the skills and 7.219 without**. On 21 of those 34 tasks, it scored higher and used fewer output tokens. Seven pairs remain pending.
 
@@ -86,6 +86,20 @@ The local check is a heuristic, not an independent validity test. In an offline 
 </details>
 
 ## Evaluation
+
+### Kimi K3.2 Flash
+
+Our collaborators evaluated all 53 [Dream-Folding-Bench CASP16](https://github.com/google-research/dream-folding-bench) targets, weighting the 75 evaluation units equally. Wins, ties and losses count units where the score with skills was higher, equal or lower, respectively.
+
+| Metric | Without skills | With skills | Reported change | Paired SE | Wins / ties / losses |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| GDT_TS | 13.318 | 13.997 | +0.68 | 0.40 | 45 / 1 / 29 |
+| TM-score | 0.1771 | 0.1883 | +0.0112 | 0.0039 | 45 / 0 / 30 |
+| lDDT | 20.53% | 22.55% | +2.03 pp | 0.39 pp | 60 / 0 / 15 |
+
+The table preserves the collaborators' reported changes and paired standard errors (SE). Differences between rounded means may vary slightly from the reported changes. Only aggregates were available, so we could not independently recompute these results.
+
+### Qwen4-35B-A3B
 
 ```sh
 python evaluation/verify.py

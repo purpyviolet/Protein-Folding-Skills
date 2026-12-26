@@ -2,12 +2,12 @@
 
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-3_modules-226852)](#三个模块)
 [![快速开始](https://img.shields.io/badge/快速开始-安装-655B99)](#快速开始)
-[![评测](https://img.shields.io/badge/CASP16-34_道配对题-22647B)](#评测结果)
+[![评测](https://img.shields.io/badge/CASP16-Qwen_and_Kimi-22647B)](#评测结果)
 [![English](https://img.shields.io/badge/README-English-555555)](README.md)
 
 **面向蛋白质折叠闭卷评测的三个编程智能体技能。**
 
-[结构对照](evaluation/structures.md) · [快速开始](#快速开始) · [复算结果](#评测结果) · [换底座做对照](evaluation/README.zh-CN.md#换底座)
+[结构对照](evaluation/structures.md) · [快速开始](#快速开始) · [Kimi 结果](#kimi-k32-flash) · [复算 Qwen 结果](#qwen4-35b-a3b) · [换底座做对照](evaluation/README.zh-CN.md#换底座)
 
 **研究预览版，持续更新中。** 41 道开发题中，34 道有配对成绩，另有 7 道待核。在这 34 道题上，Qwen4-35B-A3B 有、无 Skill 的 **GDT_TS 均分分别为 10.806 和 7.219**。其中 21 道题既提高了分数，又减少了输出 token。
 
@@ -86,6 +86,20 @@ Python 工具以及能在多次调用间保留文件的 /work 目录。
 </details>
 
 ## 评测结果
+
+### Kimi K3.2 Flash
+
+合作者评测了 [Dream-Folding-Bench CASP16](https://github.com/google-research/dream-folding-bench) 全部 53 道题，按 75 个评测单元等权汇总。胜、平、负分别表示加入 Skill 后得分更高、持平或更低的单元数。
+
+| 指标 | 无 Skill | 有 Skill | 报告增量 | 配对标准误 | 胜 / 平 / 负 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| GDT_TS | 13.318 | 13.997 | +0.68 | 0.40 | 45 / 1 / 29 |
+| TM-score | 0.1771 | 0.1883 | +0.0112 | 0.0039 | 45 / 0 / 30 |
+| lDDT | 20.53% | 22.55% | +2.03 个百分点 | 0.39 个百分点 | 60 / 0 / 15 |
+
+增量与配对标准误沿用合作者报告值。表中均值经过四舍五入，相减可能与报告增量略有出入。我们只收到汇总数据，未能按单元独立复算。
+
+### Qwen4-35B-A3B
 
 ```sh
 python evaluation/verify.py
